@@ -1,0 +1,21 @@
+version: '3.8'
+
+services:
+  remix-app:
+    container_name: remix-ssr-prod-sim
+    build:
+      context: .
+      dockerfile: Dockerfile
+    
+    ports:
+      - "5173:5173"
+    
+    # Variables fijas que SIEMPRE quieres forzar en Docker
+    environment:
+      - PORT=5173
+      - NODE_ENV=production
+      # - FORCE_PROXY=true (Puedes forzar variables aquí si quieres sobreescribir el .env)
+
+    # Carga todas las variables de tu archivo .env automáticamente
+    env_file:
+      - .env
