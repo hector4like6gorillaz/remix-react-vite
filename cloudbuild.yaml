@@ -1,9 +1,8 @@
+# Esta línea le dice a Cloud Build: "Ejecuta todo usando esta identidad"
 serviceAccount: '$_SERVICE_ACCOUNT'
 
-# Aumentamos el tiempo de espera a 20 minutos (por defecto son 10)
-timeout: 1200s
-
 steps:
+  # 1) Build de la imagen
   - name: 'gcr.io/cloud-builders/docker'
     args:
       - 'build'
@@ -15,6 +14,7 @@ steps:
       - 'VITE_API_BASE_URL=${_VITE_API_BASE_URL}'
       - '.'
 
+  # 2) Push de la imagen a Artifact Registry
   - name: 'gcr.io/cloud-builders/docker'
     args:
       - 'push'
@@ -27,11 +27,7 @@ substitutions:
   _FRONT_IMAGE_TAG: 'latest'
   _BUILD_MODE: 'production'
   _VITE_API_BASE_URL: ''
-  _SERVICE_ACCOUNT: ''
+  _SERVICE_ACCOUNT: '' # Obligatorio definirlo vacío por defecto
 
 options:
-  # CAMBIO IMPORTANTE:
-  # Usamos LEGACY o CLOUD_LOGGING_ONLY falso para que los logs bajen a GitLab
-  logging: LEGACY
-  # Opcional: Usar máquinas un poco más potentes si es por memoria
-  # machineType: 'E2_HIGHCPU_8'
+  logging: CLOUD_LOGGING_ONLY
