@@ -152,15 +152,14 @@ deploy-front:
       export FRONT_IMAGE_TAG="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${ARTIFACT_REGISTRY_REPO}/${FRONT_SERVICE_NAME}:latest"
       
       echo "Servicio: $FRONT_SERVICE_NAME"
-      echo "Proyecto Destino: $GCP_PROJECT_ID"
-      echo "Inyectando secreto: '$GCP_SECRET_NAME' en /app/.env"
+      echo "Identidad de Ejecución: $GCP_SA_EMAIL"
+      echo "Inyectando secreto: '$GCP_SECRET_NAME'"
 
-      # Validación de seguridad para que no falle el comando gcloud
-      if [ -z "$GCP_SECRET_NAME" ]; then
-        echo "❌ ERROR: GCP_SECRET_NAME está vacío. Revisa el bloque .gcp-auth."
-        exit 1
-      fi
+      # Validación de seguridad
+      if [ -z "$GCP_SECRET_NAME" ]; then echo "❌ ERROR: GCP_SECRET_NAME vacío."; exit 1; fi
 
+      # DEPLOY
+      # Agregamos --service-account para que Cloud Run use la cuenta que sí tiene permisos
       gcloud run deploy "$FRONT_SERVICE_NAME" \
         --image="$FRONT_IMAGE_TAG" \
         --region="$GCP_REGION" \
@@ -168,6 +167,7 @@ deploy-front:
         --port=$PORT \
         --allow-unauthenticated \
         --set-secrets="/app/.env=${GCP_SECRET_NAME}:latest" \
+        --service-account="${GCP_SA_EMAIL}" \
         --project="${GCP_PROJECT_ID}"
         
   needs: ["build-front"]
