@@ -1,5 +1,8 @@
 serviceAccount: '$_SERVICE_ACCOUNT'
 
+# Aumentamos el tiempo de espera a 20 minutos (por defecto son 10)
+timeout: 1200s
+
 steps:
   - name: 'gcr.io/cloud-builders/docker'
     args:
@@ -27,4 +30,8 @@ substitutions:
   _SERVICE_ACCOUNT: ''
 
 options:
-  logging: CLOUD_LOGGING_ONLY
+  # CAMBIO IMPORTANTE:
+  # Usamos LEGACY o CLOUD_LOGGING_ONLY falso para que los logs bajen a GitLab
+  logging: LEGACY
+  # Opcional: Usar máquinas un poco más potentes si es por memoria
+  # machineType: 'E2_HIGHCPU_8'
