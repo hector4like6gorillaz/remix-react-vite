@@ -11,7 +11,8 @@ variables:
 stages:
   - check-auth
   - build
-
+  - deploy
+  
 # --- Reglas Reutilizables ---
 .front-rules: &front-rules
   - if: '$CI_COMMIT_BRANCH == "dev"'
@@ -131,4 +132,34 @@ build-front:
         --project="${GCP_PROJECT_ID}"
   
   needs: ["validate-env"]
+  rules: *front-rules
+
+  # ====================================================
+# JOB 3: DEPLOY (Nuevo)
+# ====================================================
+deploy-front:
+  stage: deploy
+  extends: .gcp-auth
+  script:
+    - |
+      echo "--- 🚀 Desplegando en Cloud Run ($ENVIRONMENT) ---"
+      
+      # Reconstruimos el nombre de la imagen (debe ser el mismo del build)
+      export FRONT_IMAGE_TAG="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${ARTIFACT_REGISTRY_REPO}/${FRONT_SERVICE_NAME}:latest"
+      
+      echo "Servicio: $FRONT_SERVICE_NAME"
+      echo "Inyectando secreto: $GCP_SECRET_NAME en /app/.env"
+
+      # Deploy usando Secrets
+      # --set-secrets monta el contenido del secreto en un archivo
+      gcloud run deploy "$FRONT_SERVICE_NAME" \
+        --image="$FRONT_IMAGE_TAG" \
+        --region="$GCP_REGION" \
+        --platform=managed \
+        --port=$PORT \
+        --allow-unauthenticated \
+        --set-secrets="/app/.env=${GCP_SECRET_NAME}:latest" \
+        --project="${GCP_PROJECT_ID}"
+        
+  needs: ["build-front"]
   rules: *front-rules
