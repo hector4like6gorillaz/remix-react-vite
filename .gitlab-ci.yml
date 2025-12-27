@@ -1,15 +1,20 @@
-# --- General Pipeline configurations ---
+# --- Configuración General ---
 default:
-    image: google/cloud-sdk:489.0.0
+  image: google/cloud-sdk:489.0.0
 
 variables:
-  GCP_REGION: us-central1
-  FRONT_SERVICE_NAME: remix-front # OJO: Actualiza si se llama claveteo-front
-  PORT: 5173
+  GCP_REGION: "us-central1"
+  FRONT_SERVICE_NAME: "remix-front"
+  PORT: "5173"
 
-# --- Reusable rules for FRONT related jobs ---
+# --- Definición de Stages (SOLO 2) ---
+stages:
+  - check-auth
+  - build
+
+# --- Reglas Reutilizables ---
 .front-rules: &front-rules
-  - if: $CI_COMMIT_BRANCH == "dev"
+  - if: '$CI_COMMIT_BRANCH == "dev"'
     variables:
       ENVIRONMENT: "dev"
     changes:
@@ -46,80 +51,84 @@ variables:
       - vite.config.ts
       - cloudbuild.yaml
 
-# --- Stages ---
-stages:
-  - build
-  - deploy
-
-# --- Reusable block to perform GCP Auth ---
+# --- Bloque de Autenticación GCP ---
 .gcp-auth:
   before_script:
+    - echo "--- GCP Authentication ($ENVIRONMENT) ---"
+    
+    # 1. Lógica de selección de proyecto y cuenta de servicio
     - |
-      echo "--- GCP Authentication ($ENVIRONMENT) ---"
+      if [ "$ENVIRONMENT" = "dev" ]; then
+        export KEY_FILE="$GCP_KEY_DEV"
+        export PROJECT_ID="ana-seguros-sgc-dev"
+        export ARTIFACT_REPO="sgc-dev-registry"
+        export SA_EMAIL="sgc-dev-deployment-sa@ana-seguros-sgc-dev.iam.gserviceaccount.com"
 
-      # 1. Determinar llave, proyecto y CUENTA DE SERVICIO (Lo nuevo)
-      if [ "${ENVIRONMENT}" = "dev" ]; then
-        KEY_FILE=${GCP_KEY_DEV}
-        PROJECT_ID="ana-seguros-sgc-dev"
-        SECRET_NAME="ana-seguros-secretmanager-dev"
-        # Agrega el correo de la cuenta de servicio de DEV aquí si la tienes
-        SA_EMAIL="sgc-dev-deployment-sa@ana-seguros-sgc-dev.iam.gserviceaccount.com"
+      elif [ "$ENVIRONMENT" = "qa" ]; then
+        export KEY_FILE="$GCP_KEY_QA"
+        export PROJECT_ID="ana-seguros-sgc-qa"
+        export ARTIFACT_REPO="sgc-qa-registry"
+        export SA_EMAIL="sgc-qa-deployment-sa@ana-seguros-sgc-qa.iam.gserviceaccount.com"
 
-      elif [ "${ENVIRONMENT}" = "qa" ]; then
-        KEY_FILE=${GCP_KEY_QA}
-        PROJECT_ID="ana-seguros-sgc-qa"
-        SECRET_NAME="ana-seguros-secretmanager-qa"
-        SA_EMAIL="sgc-qa-deployment-sa@ana-seguros-sgc-qa.iam.gserviceaccount.com"
-
-      elif [ "${ENVIRONMENT}" = "prod" ]; then
-        KEY_FILE=${GCP_KEY_PROD}
-        
-        # AJUSTE PARA LAB/PROD (Donde tienes permisos)
-        PROJECT_ID="ana-seguros-researchdev-lab"
-        SECRET_NAME="ana-seguros-secretmanager-lab"
-        
-        # ESTA ES LA CLAVE DEL ÉXITO (La cuenta que tiene permisos)
-        SA_EMAIL="researchdev-lab-deployment@ana-seguros-researchdev-lab.iam.gserviceaccount.com"
+      elif [ "$ENVIRONMENT" = "prod" ]; then
+        export KEY_FILE="$GCP_KEY_PROD"
+        # Configuración para el Lab/Prod
+        export PROJECT_ID="ana-seguros-researchdev-lab" 
+        export ARTIFACT_REPO="sgc-registry" 
+        # Cuenta que tiene permisos de Storage Admin
+        export SA_EMAIL="researchdev-lab-deployment@ana-seguros-researchdev-lab.iam.gserviceaccount.com"
 
       else
-        echo "ERROR: Environment '${ENVIRONMENT}' no reconocido."
+        echo "Error: Environment '$ENVIRONMENT' no reconocido."
         exit 1
       fi
 
-      # 2. Autenticación
-      gcloud auth activate-service-account --key-file "${KEY_FILE}"
-      gcloud config set project ${PROJECT_ID}
-      
-      # 3. Exportar variables para usar en los scripts
-      export GCP_PROJECT_ID=${PROJECT_ID}
-      export GCP_SA_EMAIL=${SA_EMAIL}
-      export GCP_SECRET_NAME=${SECRET_NAME}
-
-# --- Job Definitions ---
-
-build-front:
-  stage: build
-  extends:
-    - .gcp-auth
-  script: |
-    # Definir el nombre de la imagen y el repo
-    if [ "${ENVIRONMENT}" = "dev" ]; then REPO="sgc-dev-registry"; fi
-    if [ "${ENVIRONMENT}" = "qa" ]; then REPO="sgc-qa-registry"; fi
-    if [ "${ENVIRONMENT}" = "prod" ]; then REPO="sgc-registry"; fi
+    # 2. Autenticación
+    - gcloud auth activate-service-account --key-file "$KEY_FILE"
+    - gcloud config set project "$PROJECT_ID"
     
-    export FRONT_IMAGE_TAG="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${REPO}/${FRONT_SERVICE_NAME}:latest"
-    
-    # Construir la identidad completa para Cloud Build
-    export FULL_SERVICE_ACCOUNT="projects/${GCP_PROJECT_ID}/serviceAccounts/${GCP_SA_EMAIL}"
+    # 3. Exportar variables globales para los jobs
+    - export GCP_PROJECT_ID=$PROJECT_ID
+    - export ARTIFACT_REGISTRY_REPO=$ARTIFACT_REPO
+    - export GCP_SA_EMAIL=$SA_EMAIL
 
-    echo "Building FRONT image: $FRONT_IMAGE_TAG"
-    echo "Using Service Account: $FULL_SERVICE_ACCOUNT"
-
-    # EJECUTAR BUILD (Pasando la cuenta de servicio)
-    gcloud builds submit . \
-      --config=cloudbuild.yaml \
-      --substitutions=_FRONT_IMAGE_TAG="${FRONT_IMAGE_TAG}",_BUILD_MODE=${ENVIRONMENT},_VITE_API_BASE_URL="",_SERVICE_ACCOUNT="${FULL_SERVICE_ACCOUNT}" \
-      --project="${GCP_PROJECT_ID}"
+# ====================================================
+# JOB 1: VERIFICAR CREDENCIALES
+# ====================================================
+validate-env:
+  stage: check-auth
+  extends: [.gcp-auth]
+  script:
+    - echo "✅ Autenticación exitosa."
+    - echo "Ambiente detectado $ENVIRONMENT"
+    - echo "Proyecto GCP activo:"
+    - gcloud config get-value project
   rules: *front-rules
 
-# (Aquí iría el deploy-front después, pero dijiste que solo el build por ahora)
+# ====================================================
+# JOB 2: BUILD
+# ====================================================
+build-front:
+  stage: build
+  extends: .gcp-auth
+  script:
+    - |
+      echo "--- 🏗️ Iniciando Cloud Build ---"
+      
+      # Tag dinámico
+      export FRONT_IMAGE_TAG="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${ARTIFACT_REGISTRY_REPO}/${FRONT_SERVICE_NAME}:latest"
+      
+      # Identidad para corregir error 403
+      export FULL_SERVICE_ACCOUNT="projects/${GCP_PROJECT_ID}/serviceAccounts/${GCP_SA_EMAIL}"
+      
+      echo "Imagen: $FRONT_IMAGE_TAG"
+      echo "Usando Identidad: $FULL_SERVICE_ACCOUNT"
+      
+      # Ejecutamos el build
+      gcloud builds submit . \
+        --config=cloudbuild.yaml \
+        --substitutions=_FRONT_IMAGE_TAG="${FRONT_IMAGE_TAG}",_BUILD_MODE="${ENVIRONMENT}",_VITE_API_BASE_URL="",_SERVICE_ACCOUNT="${FULL_SERVICE_ACCOUNT}" \
+        --project="${GCP_PROJECT_ID}"
+  
+  needs: ["validate-env"]
+  rules: *front-rules
