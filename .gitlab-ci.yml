@@ -144,14 +144,17 @@ deploy-front:
     - |
       echo "--- 🚀 Desplegando en Cloud Run ($ENVIRONMENT) ---"
       
-      # Reconstruimos el nombre de la imagen (debe ser el mismo del build)
       export FRONT_IMAGE_TAG="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${ARTIFACT_REGISTRY_REPO}/${FRONT_SERVICE_NAME}:latest"
       
       echo "Servicio: $FRONT_SERVICE_NAME"
       echo "Inyectando secreto: $GCP_SECRET_NAME en /app/.env"
 
-      # Deploy usando Secrets
-      # --set-secrets monta el contenido del secreto en un archivo
+      # Validación de seguridad antes de ejecutar el comando
+      if [ -z "$GCP_SECRET_NAME" ]; then
+        echo "❌ ERROR FATAL: El nombre del secreto está vacío. Revisa la configuración del .gcp-auth."
+        exit 1
+      fi
+
       gcloud run deploy "$FRONT_SERVICE_NAME" \
         --image="$FRONT_IMAGE_TAG" \
         --region="$GCP_REGION" \
