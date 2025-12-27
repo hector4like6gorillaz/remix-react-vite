@@ -1,152 +1,77 @@
-# --- General Pipeline configurations ---
 default:
-    image: google/cloud-sdk:489.0.0
+  image: google/cloud-sdk:489.0.0
 
 variables:
-  GCP_REGION: us-central1
-  FRONT_SERVICE_NAME: claveteo-front
-  PORT: 5173 # El puerto que configuramos en Dockerfile y server.js
+  # Datos del Proyecto GCP proporcionados
+  GCP_PROJECT_ID: "ana-seguros-researchdev-lab" 
+  GCP_REGION: "us-central1"
+  
+  # Nombre del servicio en Cloud Run
+  SERVICE_NAME: "remix-front"
+  
+  # Nombre exacto del secreto en GCP Secret Manager
+  GCP_SECRET_NAME: "ana-seguros-secretmanager-lab"
+  
+  # Puerto (Debe coincidir con tu Dockerfile/Server)
+  PORT: 5173
 
-# --- Reusable block to perform GCP Auth & Variable Setup ---
-.gcp-auth:
-  before_script:
-    - |
-      echo "--- GCP Authentication & Config Setup ---"
-
-      # Lógica de selección de ambiente basada en la rama
-      if [ "${CI_COMMIT_BRANCH}" = "dev" ]; then
-        export ENVIRONMENT="dev"
-        KEY_FILE=${GCP_KEY_DEV}
-        
-        # Asignación de variables para DEV
-        # (GitLab Variable -> Script Variable)
-        export API_BASE_URL=${API_BASE_URL_DEV}
-        export USE_CONFIG_FETCH=${USE_CONFIG_FETCH_DEV}
-        export APP_NAME=${APP_NAME_DEV}
-        export STORAGE_ENCRYPTION_KEY=${STORAGE_ENCRYPTION_KEY_DEV}
-        export AZURE_CLIENT_ID=${AZURE_CLIENT_ID_DEV}
-        export AZURE_TENANT_ID=${AZURE_TENANT_ID_DEV}
-        export AZURE_REDIRECT_URI=${AZURE_REDIRECT_URI_DEV}
-        export AZURE_JWKS_URL=${AZURE_JWKS_URL_DEV}
-        export ENVIROMENT_VAR="development" 
-
-      elif [ "${CI_COMMIT_BRANCH}" = "qa" ]; then
-        export ENVIRONMENT="qa"
-        KEY_FILE=${GCP_KEY_QA}
-        
-        # Asignación de variables para QA
-        export API_BASE_URL=${API_BASE_URL_QA}
-        export USE_CONFIG_FETCH=${USE_CONFIG_FETCH_QA}
-        export APP_NAME=${APP_NAME_QA}
-        export STORAGE_ENCRYPTION_KEY=${STORAGE_ENCRYPTION_KEY_QA}
-        export AZURE_CLIENT_ID=${AZURE_CLIENT_ID_QA}
-        export AZURE_TENANT_ID=${AZURE_TENANT_ID_QA}
-        export AZURE_REDIRECT_URI=${AZURE_REDIRECT_URI_QA}
-        export AZURE_JWKS_URL=${AZURE_JWKS_URL_QA}
-        export ENVIROMENT_VAR="qa"
-
-      elif [ "${CI_COMMIT_BRANCH}" = "main" ]; then
-        export ENVIRONMENT="prod"
-        KEY_FILE=${GCP_KEY_PROD}
-        
-        # Asignación de variables para PROD
-        export API_BASE_URL=${API_BASE_URL_PROD}
-        export USE_CONFIG_FETCH=${USE_CONFIG_FETCH_PROD}
-        export APP_NAME=${APP_NAME_PROD}
-        export STORAGE_ENCRYPTION_KEY=${STORAGE_ENCRYPTION_KEY_PROD}
-        export AZURE_CLIENT_ID=${AZURE_CLIENT_ID_PROD}
-        export AZURE_TENANT_ID=${AZURE_TENANT_ID_PROD}
-        export AZURE_REDIRECT_URI=${AZURE_REDIRECT_URI_PROD}
-        export AZURE_JWKS_URL=${AZURE_JWKS_URL_PROD}
-        export ENVIROMENT_VAR="production"
-
-      else
-        echo "ERROR: Rama no configurada para despliegue: ${CI_COMMIT_BRANCH}"
-        exit 1
-      fi
-
-      # Autenticación con GCP
-      gcloud auth activate-service-account --key-file "${KEY_FILE}"
-      gcloud config set project ana-seguros-sgc-${ENVIRONMENT}
-
-# --- Rules ---
-.front-rules: &front-rules
-  - if: '$CI_COMMIT_BRANCH == "dev" || $CI_COMMIT_BRANCH == "qa" || $CI_COMMIT_BRANCH == "main"'
-    changes:
-      - app/**/*
-      - public/**/*
-      - .gitlab-ci.yml
-      - Dockerfile
-      - server.js
-      - package.json
-      - vite.config.ts
-      - cloudbuild.yaml
-
-# --- Stages ---
 stages:
   - build
   - deploy
 
-# --- Jobs ---
+# --- Autenticación (Necesaria para subir imagen y desplegar) ---
+.gcp-auth:
+  before_script:
+    - echo "--- 🔐 Autenticando en GCP ($GCP_PROJECT_ID) ---"
+    # Esta variable GCP_KEY_FILE debe estar en GitLab CI/CD Variables (Type: File)
+    - if [ ! -f "$GCP_KEY_FILE" ]; then echo "❌ Error: GCP_KEY_FILE no encontrado en GitLab."; exit 1; fi
+    
+    - gcloud auth activate-service-account --key-file "$GCP_KEY_FILE"
+    - gcloud config set project "$GCP_PROJECT_ID"
 
+# --- JOB: BUILD (Igual que antes) ---
 build-front:
   stage: build
-  extends:
-    - .gcp-auth
-  script: |
-    export ARTIFACT_REGISTRY_REPO="sgc-${ENVIRONMENT}-registry"
-    export FRONT_IMAGE_TAG="${GCP_REGION}-docker.pkg.dev/ana-seguros-sgc-${ENVIRONMENT}/${ARTIFACT_REGISTRY_REPO}/${FRONT_SERVICE_NAME}:latest"
-
-    echo "Building generic FRONT image..."
+  extends: .gcp-auth
+  script:
+    - echo "--- 🏗️ Construyendo Imagen Docker ---"
+    # Usamos el nombre de la rama o un fijo para el repo
+    - export ARTIFACT_REGISTRY_REPO="sgc-registry" 
+    - export FRONT_IMAGE_TAG="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${ARTIFACT_REGISTRY_REPO}/${SERVICE_NAME}:latest"
     
-    # Cloud Build solo construye la imagen (agnóstica al entorno)
-    gcloud builds submit . \
-      --config=cloudbuild.yaml \
-      --substitutions=_FRONT_IMAGE_TAG="${FRONT_IMAGE_TAG}" \
-      --project="ana-seguros-sgc-${ENVIRONMENT}"
-  rules: *front-rules
+    - echo "Tag de Imagen: $FRONT_IMAGE_TAG"
 
+    # Cloud Build usa el Dockerfile de la raíz
+    - gcloud builds submit . \
+      --config=cloudbuild.yaml \
+      --substitutions=_FRONT_IMAGE_TAG="${FRONT_IMAGE_TAG}"
+
+# --- JOB: DEPLOY (El cambio importante) ---
 deploy-front:
   stage: deploy
-  extends:
-    - .gcp-auth
-  script: |
-    export ARTIFACT_REGISTRY_REPO="sgc-${ENVIRONMENT}-registry"
-    export FRONT_IMAGE_TAG="${GCP_REGION}-docker.pkg.dev/ana-seguros-sgc-${ENVIRONMENT}/${ARTIFACT_REGISTRY_REPO}/${FRONT_SERVICE_NAME}:latest"
+  extends: .gcp-auth
+  script:
+    - echo "--- 🚀 Desplegando a Cloud Run ---"
+    - export ARTIFACT_REGISTRY_REPO="sgc-registry"
+    - export FRONT_IMAGE_TAG="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${ARTIFACT_REGISTRY_REPO}/${SERVICE_NAME}:latest"
 
-    echo "Deploying to Cloud Run with Runtime Variables..."
+    # EXPLICACIÓN DEL COMANDO:
+    # --set-secrets="/app/.env=${GCP_SECRET_NAME}:latest"
+    # Esto le dice a Cloud Run:
+    # 1. Busca el secreto con nombre GCP_SECRET_NAME
+    # 2. Toma la versión 'latest'
+    # 3. Créalo como un archivo en la ruta '/app/.env' dentro del contenedor.
+    #    (Usamos /app porque es el WORKDIR de tu Dockerfile)
 
-    # Construcción de la cadena de variables para Cloud Run
-    # Aquí mapeamos las variables que definimos arriba hacia el contenedor
-    
-    # 1. Variables de Sistema
-    ENV_VARS="NODE_ENV=production"
-    ENV_VARS="${ENV_VARS},PORT=${PORT}"
-    
-    # 2. Variables de tu Aplicación (Lista proporcionada)
-    ENV_VARS="${ENV_VARS},USE_CONFIG_FETCH=${USE_CONFIG_FETCH}"
-    ENV_VARS="${ENV_VARS},API_BASE_URL=${API_BASE_URL}"
-    ENV_VARS="${ENV_VARS},STORAGE_ENCRYPTION_KEY=${STORAGE_ENCRYPTION_KEY}"
-    ENV_VARS="${ENV_VARS},APP_NAME=${APP_NAME}"
-    ENV_VARS="${ENV_VARS},ENVIROMENT_VAR=${ENVIROMENT_VAR}"
-    
-    # 3. Azure
-    ENV_VARS="${ENV_VARS},AZURE_REDIRECT_URI=${AZURE_REDIRECT_URI}"
-    ENV_VARS="${ENV_VARS},AZURE_TENANT_ID=${AZURE_TENANT_ID}"
-    ENV_VARS="${ENV_VARS},AZURE_CLIENT_ID=${AZURE_CLIENT_ID}"
-    ENV_VARS="${ENV_VARS},AZURE_JWKS_URL=${AZURE_JWKS_URL}"
-    
-    # 4. Proxy (En Cloud Run suele ser false porque se conecta directo, pero lo dejamos configurable)
-    ENV_VARS="${ENV_VARS},FORCE_PROXY=false" 
-
-    gcloud run deploy ${FRONT_SERVICE_NAME} \
-      --image="${FRONT_IMAGE_TAG}" \
-      --region="${GCP_REGION}" \
+    - |
+      gcloud run deploy "$SERVICE_NAME" \
+      --image="$FRONT_IMAGE_TAG" \
+      --region="$GCP_REGION" \
       --platform=managed \
-      --port=${PORT} \
+      --port=$PORT \
       --allow-unauthenticated \
-      --set-env-vars="${ENV_VARS}"
-  needs:
-    - job: build-front
+      --set-secrets="/app/.env=${GCP_SECRET_NAME}:latest"
+
   rules:
-    - *front-rules
+    - if: $CI_COMMIT_BRANCH == "main" 
+    # O la rama que estés usando para probar (ej: "dev")
