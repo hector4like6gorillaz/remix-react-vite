@@ -7,7 +7,7 @@ variables:
   FRONT_SERVICE_NAME: "remix-front"
   PORT: "5173"
 
-# --- Definición de Stages (SOLO 3) ---
+# --- Definición de Stages ---
 stages:
   - check-auth
   - build
@@ -57,20 +57,20 @@ stages:
   before_script:
     - echo "--- GCP Authentication ($ENVIRONMENT) ---"
     
-    # 1. Lógica de selección de variables
+    # 1. Lógica de selección de proyecto y cuenta de servicio
     - |
       if [ "$ENVIRONMENT" = "dev" ]; then
         export KEY_FILE="$GCP_KEY_DEV"
         export PROJECT_ID="ana-seguros-sgc-dev"
         export ARTIFACT_REPO="sgc-dev-registry"
-        export SECRET_NAME="ana-seguros-secretmanager-dev" # Faltaba definir esto si usas dev
+        export SECRET_NAME="ana-seguros-secretmanager-dev"
         export SA_EMAIL="sgc-dev-deployment-sa@ana-seguros-sgc-dev.iam.gserviceaccount.com"
 
       elif [ "$ENVIRONMENT" = "qa" ]; then
         export KEY_FILE="$GCP_KEY_QA"
         export PROJECT_ID="ana-seguros-sgc-qa"
         export ARTIFACT_REPO="sgc-qa-registry"
-        export SECRET_NAME="ana-seguros-secretmanager-qa" # Faltaba definir esto si usas qa
+        export SECRET_NAME="ana-seguros-secretmanager-qa"
         export SA_EMAIL="sgc-qa-deployment-sa@ana-seguros-sgc-qa.iam.gserviceaccount.com"
 
       elif [ "$ENVIRONMENT" = "prod" ]; then
@@ -78,10 +78,9 @@ stages:
         # Configuración para el Lab/Prod
         export PROJECT_ID="ana-seguros-researchdev-lab" 
         export ARTIFACT_REPO="ana-seguros-artifactregistry-lab" 
-        
-        # --- [CORRECCIÓN 1] AQUÍ FALTABA ESTA LÍNEA ---
         export SECRET_NAME="ana-seguros-secretmanager-lab"
         
+        # ESTA ES LA CUENTA CORRECTA QUE NECESITAMOS FORZAR
         export SA_EMAIL="researchdev-lab-deployment@ana-seguros-researchdev-lab.iam.gserviceaccount.com"
 
       else
@@ -97,8 +96,6 @@ stages:
     - export GCP_PROJECT_ID=$PROJECT_ID
     - export ARTIFACT_REGISTRY_REPO=$ARTIFACT_REPO
     - export GCP_SA_EMAIL=$SA_EMAIL
-    
-    # --- [CORRECCIÓN 2] AQUÍ FALTABA EXPORTARLO ---
     - export GCP_SECRET_NAME=$SECRET_NAME
 
 # ====================================================
@@ -140,7 +137,7 @@ build-front:
   rules: *front-rules
 
 # ====================================================
-# JOB 3: DEPLOY
+# JOB 3: DEPLOY (Corregido con --service-account)
 # ====================================================
 deploy-front:
   stage: deploy
@@ -152,14 +149,17 @@ deploy-front:
       export FRONT_IMAGE_TAG="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${ARTIFACT_REGISTRY_REPO}/${FRONT_SERVICE_NAME}:latest"
       
       echo "Servicio: $FRONT_SERVICE_NAME"
-      echo "Identidad de Ejecución: $GCP_SA_EMAIL"
+      echo "Proyecto Destino: $GCP_PROJECT_ID"
       echo "Inyectando secreto: '$GCP_SECRET_NAME'"
+      echo "Usando Service Account para ejecución: $GCP_SA_EMAIL"
 
-      # Validación de seguridad
-      if [ -z "$GCP_SECRET_NAME" ]; then echo "❌ ERROR: GCP_SECRET_NAME vacío."; exit 1; fi
+      if [ -z "$GCP_SECRET_NAME" ]; then
+        echo "❌ ERROR: GCP_SECRET_NAME está vacío."
+        exit 1
+      fi
 
-      # DEPLOY
-      # Agregamos --service-account para que Cloud Run use la cuenta que sí tiene permisos
+      # AQUI ESTA LA MAGIA: --service-account
+      # Esto fuerza a Cloud Run a usar la cuenta researchdev... en lugar de la default
       gcloud run deploy "$FRONT_SERVICE_NAME" \
         --image="$FRONT_IMAGE_TAG" \
         --region="$GCP_REGION" \
