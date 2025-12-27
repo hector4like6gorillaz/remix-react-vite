@@ -13,7 +13,7 @@ stages:
   - build
   - deploy
 
-# --- Reglas Reutilizables (Anchor) ---
+# --- Reglas Reutilizables ---
 .front-rules: &front-rules
   - if: '$CI_COMMIT_BRANCH == "dev"'
     variables:
@@ -53,32 +53,34 @@ stages:
       - cloudbuild.yaml
 
 # --- Bloque de Autenticación GCP ---
-# ... (inicio igual) ...
-
 .gcp-auth:
   before_script:
     - echo "--- GCP Authentication ($ENVIRONMENT) ---"
     
+    # 1. Lógica de selección de proyecto y cuenta de servicio
     - |
       if [ "$ENVIRONMENT" = "dev" ]; then
         export KEY_FILE="$GCP_KEY_DEV"
         export PROJECT_ID="ana-seguros-sgc-dev"
         export SECRET_NAME="ana-seguros-secretmanager-dev"
         export ARTIFACT_REPO="sgc-dev-registry"
+        export SA_EMAIL="sgc-dev-deployment-sa@ana-seguros-sgc-dev.iam.gserviceaccount.com"
 
       elif [ "$ENVIRONMENT" = "qa" ]; then
         export KEY_FILE="$GCP_KEY_QA"
         export PROJECT_ID="ana-seguros-sgc-qa"
         export SECRET_NAME="ana-seguros-secretmanager-qa"
         export ARTIFACT_REPO="sgc-qa-registry"
+        export SA_EMAIL="sgc-qa-deployment-sa@ana-seguros-sgc-qa.iam.gserviceaccount.com"
 
       elif [ "$ENVIRONMENT" = "prod" ]; then
         export KEY_FILE="$GCP_KEY_PROD"
-        # AQUÍ ES LA CORRECCIÓN CLAVE:
-        # En lugar de ana-seguros-sgc-prod, usamos tu proyecto de lab
+        # Configuración para el Lab/Prod
         export PROJECT_ID="ana-seguros-researchdev-lab" 
         export SECRET_NAME="ana-seguros-secretmanager-lab"
         export ARTIFACT_REPO="sgc-registry" 
+        # Cuenta que tiene permisos de Storage Admin (tomada de tus logs)
+        export SA_EMAIL="researchdev-lab-deployment@ana-seguros-researchdev-lab.iam.gserviceaccount.com"
 
       else
         echo "Error: Environment '$ENVIRONMENT' no reconocido."
@@ -89,15 +91,14 @@ stages:
     - gcloud auth activate-service-account --key-file "$KEY_FILE"
     - gcloud config set project "$PROJECT_ID"
     
-    # 3. Exportar variables globales para los siguientes pasos
+    # 3. Exportar variables globales para los jobs
     - export GCP_SECRET_NAME=$SECRET_NAME
     - export GCP_PROJECT_ID=$PROJECT_ID
     - export ARTIFACT_REGISTRY_REPO=$ARTIFACT_REPO
-
-# ... (Jobs validate-env, build-front y deploy-front) ...
+    - export GCP_SA_EMAIL=$SA_EMAIL
 
 # ====================================================
-# JOB 1: VERIFICAR CREDENCIALES (El que fallaba)
+# JOB 1: VERIFICAR CREDENCIALES
 # ====================================================
 validate-env:
   stage: check-auth
@@ -110,47 +111,32 @@ validate-env:
   rules: *front-rules
 
 # ====================================================
-# JOB 2: BUILD (Corregido para evitar el 403)
-# ====================================================
-# ====================================================
 # JOB 2: BUILD
 # ====================================================
 build-front:
   stage: build
-  extends:
-    - .gcp-auth
-  script: |
-    echo "--- Configurando Variables de Build para: ${ENVIRONMENT} ---"
-
-    # 1. Ajuste de variables específicas por entorno
-    # Esto soluciona que 'prod' intente ir a un proyecto que no existe o no tienes permiso
-    if [ "${ENVIRONMENT}" = "dev" ]; then
-      TARGET_PROJECT="ana-seguros-sgc-dev"
-      ARTIFACT_REPO="sgc-dev-registry"
-      SA_EMAIL="sgc-dev-deployment-sa@ana-seguros-sgc-dev.iam.gserviceaccount.com"
-    elif [ "${ENVIRONMENT}" = "qa" ]; then
-      TARGET_PROJECT="ana-seguros-sgc-qa"
-      ARTIFACT_REPO="sgc-qa-registry"
-      SA_EMAIL="sgc-qa-deployment-sa@ana-seguros-sgc-qa.iam.gserviceaccount.com"
-    else
-      # CASO PROD / LAB (El que fallaba)
-      TARGET_PROJECT="ana-seguros-researchdev-lab"
-      ARTIFACT_REPO="sgc-registry"
-      SA_EMAIL="researchdev-lab-deployment@ana-seguros-researchdev-lab.iam.gserviceaccount.com"
-    fi
-
-    # 2. Construcción del Tag y la Cuenta de Servicio
-    export FRONT_IMAGE_TAG="${GCP_REGION}-docker.pkg.dev/${TARGET_PROJECT}/${ARTIFACT_REPO}/${FRONT_SERVICE_NAME}:latest"
-    export FULL_SERVICE_ACCOUNT="projects/${TARGET_PROJECT}/serviceAccounts/${SA_EMAIL}"
-
-    echo "Building Image: $FRONT_IMAGE_TAG"
-    echo "On Project: $TARGET_PROJECT"
-    echo "Using Identity: $FULL_SERVICE_ACCOUNT"
-
-    # 3. Ejecución de Cloud Build
-    # Pasamos _VITE_API_BASE_URL vacío porque ahora usas variables en runtime, pero el cloudbuild lo pide.
-    gcloud builds submit . \
-      --config=cloudbuild.yaml \
-      --substitutions=_FRONT_IMAGE_TAG="${FRONT_IMAGE_TAG}",_BUILD_MODE="${ENVIRONMENT}",_VITE_API_BASE_URL="",_SERVICE_ACCOUNT="${FULL_SERVICE_ACCOUNT}" \
-      --project="${TARGET_PROJECT}"
+  extends: .gcp-auth
+  script:
+    # Bloque multilínea seguro (|) para evitar errores de sintaxis YAML
+    - |
+      echo "--- 🏗️ Iniciando Cloud Build ---"
+      
+      # Construimos el Tag de la imagen
+      export FRONT_IMAGE_TAG="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${ARTIFACT_REGISTRY_REPO}/${FRONT_SERVICE_NAME}:latest"
+      
+      # Construimos la identidad completa para Cloud Build
+      export FULL_SERVICE_ACCOUNT="projects/${GCP_PROJECT_ID}/serviceAccounts/${GCP_SA_EMAIL}"
+      
+      echo "Imagen: $FRONT_IMAGE_TAG"
+      echo "Usando Identidad: $FULL_SERVICE_ACCOUNT"
+      
+      # Ejecutamos el build pasando la _SERVICE_ACCOUNT
+      # Esto arregla el error 403 de permisos
+      gcloud builds submit . \
+        --config=cloudbuild.yaml \
+        --substitutions=_FRONT_IMAGE_TAG="${FRONT_IMAGE_TAG}",_BUILD_MODE="${ENVIRONMENT}",_VITE_API_BASE_URL="",_SERVICE_ACCOUNT="${FULL_SERVICE_ACCOUNT}" \
+        --project="${GCP_PROJECT_ID}"
+  
+  # CORRECCIÓN: Apuntamos al nombre real del job anterior
+  needs: ["validate-env"]
   rules: *front-rules
