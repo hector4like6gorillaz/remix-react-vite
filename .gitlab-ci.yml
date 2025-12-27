@@ -1,56 +1,132 @@
+# --- Configuración General ---
 default:
   image: google/cloud-sdk:489.0.0
 
 variables:
-  # PROYECTO DE GOOGLE
-  GCP_PROJECT_ID: "ana-seguros-researchdev-lab"
   GCP_REGION: "us-central1"
-  # CONFIGURACIÓN DEL SERVICIO
-  SERVICE_NAME: "remix-front"
-  # NOMBRE DEL SECRETO EN GCP
-  GCP_SECRET_NAME: "ana-seguros-secretmanager-lab"
-  # PUERTO
-  PORT: 5173
+  FRONT_SERVICE_NAME: "remix-front"
+  PORT: "5173"
 
+# --- Definición de Stages ---
 stages:
+  - check-auth
   - build
   - deploy
 
-# --- BLOQUE DE AUTENTICACIÓN ---
+# --- Reglas Reutilizables (Anchor) ---
+.front-rules: &front-rules
+  - if: '$CI_COMMIT_BRANCH == "dev"'
+    variables:
+      ENVIRONMENT: "dev"
+    changes:
+      - app/**/*
+      - public/**/*
+      - .gitlab-ci.yml
+      - Dockerfile
+      - server.js
+      - package.json
+      - vite.config.ts
+      - cloudbuild.yaml
+  - if: '$CI_COMMIT_BRANCH == "qa"'
+    variables:
+      ENVIRONMENT: "qa"
+    changes:
+      - app/**/*
+      - public/**/*
+      - .gitlab-ci.yml
+      - Dockerfile
+      - server.js
+      - package.json
+      - vite.config.ts
+      - cloudbuild.yaml
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    variables:
+      ENVIRONMENT: "prod"
+    changes:
+      - app/**/*
+      - public/**/*
+      - .gitlab-ci.yml
+      - Dockerfile
+      - server.js
+      - package.json
+      - vite.config.ts
+      - cloudbuild.yaml
+
+# --- Bloque de Autenticación GCP ---
 .gcp-auth:
   before_script:
-    - echo "--- 🔐 Autenticando en GCP ($GCP_PROJECT_ID) ---"
-    - if [ ! -f "$GCP_KEY_FILE" ]; then echo "❌ Error GCP_KEY_FILE no encontrado"; exit 1; fi
-    - gcloud auth activate-service-account --key-file "$GCP_KEY_FILE"
-    - gcloud config set project "$GCP_PROJECT_ID"
+    - echo "--- GCP Authentication ($ENVIRONMENT) ---"
+    
+    # 1. Selección de Llaves y Secretos
+    - |
+      if [ "$ENVIRONMENT" = "dev" ]; then
+        export KEY_FILE="$GCP_KEY_DEV"
+        export SECRET_NAME="ana-seguros-secretmanager-dev"
+      elif [ "$ENVIRONMENT" = "qa" ]; then
+        export KEY_FILE="$GCP_KEY_QA"
+        export SECRET_NAME="ana-seguros-secretmanager-qa"
+      elif [ "$ENVIRONMENT" = "prod" ]; then
+        export KEY_FILE="$GCP_KEY_PROD"
+        export SECRET_NAME="ana-seguros-secretmanager-lab"
+      else
+        echo "Error: Environment '$ENVIRONMENT' no reconocido."
+        exit 1
+      fi
 
-# --- JOB: BUILD ---
+    # 2. Autenticación
+    - gcloud auth activate-service-account --key-file "$KEY_FILE"
+    - gcloud config set project "ana-seguros-sgc-$ENVIRONMENT"
+    
+    # 3. Exportar variable para los siguientes pasos
+    - export GCP_SECRET_NAME=$SECRET_NAME
+
+# ====================================================
+# JOB 1: VERIFICAR CREDENCIALES (El que fallaba)
+# ====================================================
+validate-env:
+  stage: check-auth
+  extends: [.gcp-auth]
+  script:
+    - echo "✅ Autenticación exitosa."
+    - echo "Ambiente detectado $ENVIRONMENT"
+    - echo "Proyecto GCP activo:"
+    - gcloud config get-value project
+  rules: *front-rules
+
+# ====================================================
+# JOB 2: BUILD
+# ====================================================
 build-front:
   stage: build
-  extends: .gcp-auth
+  extends: [.gcp-auth]
   script:
-    - echo "--- 🏗️ Construyendo Imagen Docker ---"
-    - export ARTIFACT_REGISTRY_REPO="sgc-registry"
-    - export FRONT_IMAGE_TAG="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${ARTIFACT_REGISTRY_REPO}/${SERVICE_NAME}:latest"
-    - echo "Tag de Imagen $FRONT_IMAGE_TAG"
-    - gcloud builds submit . --config=cloudbuild.yaml --substitutions=_FRONT_IMAGE_TAG="${FRONT_IMAGE_TAG}"
+    - export ARTIFACT_REGISTRY_REPO="sgc-${ENVIRONMENT}-registry"
+    - export FRONT_IMAGE_TAG="${GCP_REGION}-docker.pkg.dev/ana-seguros-sgc-${ENVIRONMENT}/${ARTIFACT_REGISTRY_REPO}/${FRONT_SERVICE_NAME}:latest"
+    - echo "Building FRONT image $FRONT_IMAGE_TAG"
+    - gcloud builds submit . --config=cloudbuild.yaml --substitutions=_FRONT_IMAGE_TAG="${FRONT_IMAGE_TAG}" --project="ana-seguros-sgc-${ENVIRONMENT}"
+  needs: ["validate-env"]
+  rules: *front-rules
 
-# --- JOB: DEPLOY ---
+# ====================================================
+# JOB 3: DEPLOY
+# ====================================================
 deploy-front:
   stage: deploy
-  extends: .gcp-auth
+  extends: [.gcp-auth]
   script:
-    - echo "--- 🚀 Desplegando a Cloud Run ---"
-    - export ARTIFACT_REGISTRY_REPO="sgc-registry"
-    - export FRONT_IMAGE_TAG="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${ARTIFACT_REGISTRY_REPO}/${SERVICE_NAME}:latest"
+    - export ARTIFACT_REGISTRY_REPO="sgc-${ENVIRONMENT}-registry"
+    - export FRONT_IMAGE_TAG="${GCP_REGION}-docker.pkg.dev/ana-seguros-sgc-${ENVIRONMENT}/${ARTIFACT_REGISTRY_REPO}/${FRONT_SERVICE_NAME}:latest"
+    - echo "Deploying FRONT service ${FRONT_SERVICE_NAME}"
+    - echo "Using Secret ${GCP_SECRET_NAME}"
+    
+    # Comando de deploy con secretos
     - |
-      gcloud run deploy "$SERVICE_NAME" \
-      --image="$FRONT_IMAGE_TAG" \
-      --region="$GCP_REGION" \
+      gcloud run deploy "${FRONT_SERVICE_NAME}" \
+      --image="${FRONT_IMAGE_TAG}" \
+      --region="${GCP_REGION}" \
       --platform=managed \
-      --port=$PORT \
+      --port="${PORT}" \
       --allow-unauthenticated \
       --set-secrets="/app/.env=${GCP_SECRET_NAME}:latest"
-  rules:
-    # Cambia "main" por la rama que estés usando para probar (ej: "dev" o el nombre de tu rama)
-    - if: $CI_COMMIT_BRANCH
+  needs: ["build-front"]
+  rules: *front-rules
