@@ -74,7 +74,7 @@ stages:
         export KEY_FILE="$GCP_KEY_PROD"
         # Configuración para el Lab/Prod
         export PROJECT_ID="ana-seguros-researchdev-lab" 
-        export ARTIFACT_REPO="sgc-registry" 
+        export ARTIFACT_REPO="ana-seguros-artifactregistry-lab" 
         # Cuenta que tiene permisos de Storage Admin
         export SA_EMAIL="researchdev-lab-deployment@ana-seguros-researchdev-lab.iam.gserviceaccount.com"
 
