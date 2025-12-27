@@ -35,7 +35,7 @@ app.use(
     onProxyReq: (proxyReq, req, res) => {
       // console.log(`[Proxy] ${req.method} ${req.path} -> ${apiBaseUrl}${proxyReq.path}`);
     },
-  }),
+  })
 )
 // ---------------------------------------------
 
@@ -50,7 +50,7 @@ app.use(
     immutable: true,
     maxAge: '1y',
     fallthrough: false,
-  }),
+  })
 )
 app.use(express.static(publicBuildPath, { maxAge: '1h' }))
 app.use(morgan('tiny'))
@@ -62,15 +62,18 @@ app.use(
         __dirname,
         'build',
         'server',
-        'index.js',
+        'index.js'
       )
       const build = await import(serverBuildPath)
       return build
     },
-  }),
+  })
 )
 
 const port = process.env.PORT || 3000
-app.listen(port, () => {
-  console.log(`✅ Express server listening on http://localhost:${port}`)
+
+// CAMBIO AQUÍ: Agregamos el host "0.0.0.0" explícitamente
+app.listen(port, '0.0.0.0', () => {
+  console.log(`✅ Express server listening on http://0.0.0.0:${port}`)
+  console.log(`📂 Sirviendo estáticos desde: ${clientBuildPath}`)
 })
