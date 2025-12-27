@@ -110,41 +110,47 @@ validate-env:
   rules: *front-rules
 
 # ====================================================
+# JOB 2: BUILD (Corregido para evitar el 403)
+# ====================================================
+# ====================================================
 # JOB 2: BUILD
 # ====================================================
 build-front:
   stage: build
-  extends: [.gcp-auth]
-  script:
-    # Usamos las variables que definimos en el .gcp-auth
-    - export FRONT_IMAGE_TAG="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${ARTIFACT_REGISTRY_REPO}/${FRONT_SERVICE_NAME}:latest"
-    
-    - echo "Building FRONT image $FRONT_IMAGE_TAG en el proyecto $GCP_PROJECT_ID"
-    
-    - gcloud builds submit . --config=cloudbuild.yaml --substitutions=_FRONT_IMAGE_TAG="${FRONT_IMAGE_TAG}" --project="$GCP_PROJECT_ID"
-  needs: ["validate-env"]
-  rules: *front-rules
+  extends:
+    - .gcp-auth
+  script: |
+    echo "--- Configurando Variables de Build para: ${ENVIRONMENT} ---"
 
-# ====================================================
-# JOB 3: DEPLOY
-# ====================================================
-deploy-front:
-  stage: deploy
-  extends: [.gcp-auth]
-  script:
-    - export ARTIFACT_REGISTRY_REPO="sgc-${ENVIRONMENT}-registry"
-    - export FRONT_IMAGE_TAG="${GCP_REGION}-docker.pkg.dev/ana-seguros-sgc-${ENVIRONMENT}/${ARTIFACT_REGISTRY_REPO}/${FRONT_SERVICE_NAME}:latest"
-    - echo "Deploying FRONT service ${FRONT_SERVICE_NAME}"
-    - echo "Using Secret ${GCP_SECRET_NAME}"
-    
-    # Comando de deploy con secretos
-    - |
-      gcloud run deploy "${FRONT_SERVICE_NAME}" \
-      --image="${FRONT_IMAGE_TAG}" \
-      --region="${GCP_REGION}" \
-      --platform=managed \
-      --port="${PORT}" \
-      --allow-unauthenticated \
-      --set-secrets="/app/.env=${GCP_SECRET_NAME}:latest"
-  needs: ["build-front"]
+    # 1. Ajuste de variables específicas por entorno
+    # Esto soluciona que 'prod' intente ir a un proyecto que no existe o no tienes permiso
+    if [ "${ENVIRONMENT}" = "dev" ]; then
+      TARGET_PROJECT="ana-seguros-sgc-dev"
+      ARTIFACT_REPO="sgc-dev-registry"
+      SA_EMAIL="sgc-dev-deployment-sa@ana-seguros-sgc-dev.iam.gserviceaccount.com"
+    elif [ "${ENVIRONMENT}" = "qa" ]; then
+      TARGET_PROJECT="ana-seguros-sgc-qa"
+      ARTIFACT_REPO="sgc-qa-registry"
+      SA_EMAIL="sgc-qa-deployment-sa@ana-seguros-sgc-qa.iam.gserviceaccount.com"
+    else
+      # CASO PROD / LAB (El que fallaba)
+      TARGET_PROJECT="ana-seguros-researchdev-lab"
+      ARTIFACT_REPO="sgc-registry"
+      SA_EMAIL="researchdev-lab-deployment@ana-seguros-researchdev-lab.iam.gserviceaccount.com"
+    fi
+
+    # 2. Construcción del Tag y la Cuenta de Servicio
+    export FRONT_IMAGE_TAG="${GCP_REGION}-docker.pkg.dev/${TARGET_PROJECT}/${ARTIFACT_REPO}/${FRONT_SERVICE_NAME}:latest"
+    export FULL_SERVICE_ACCOUNT="projects/${TARGET_PROJECT}/serviceAccounts/${SA_EMAIL}"
+
+    echo "Building Image: $FRONT_IMAGE_TAG"
+    echo "On Project: $TARGET_PROJECT"
+    echo "Using Identity: $FULL_SERVICE_ACCOUNT"
+
+    # 3. Ejecución de Cloud Build
+    # Pasamos _VITE_API_BASE_URL vacío porque ahora usas variables en runtime, pero el cloudbuild lo pide.
+    gcloud builds submit . \
+      --config=cloudbuild.yaml \
+      --substitutions=_FRONT_IMAGE_TAG="${FRONT_IMAGE_TAG}",_BUILD_MODE="${ENVIRONMENT}",_VITE_API_BASE_URL="",_SERVICE_ACCOUNT="${FULL_SERVICE_ACCOUNT}" \
+      --project="${TARGET_PROJECT}"
   rules: *front-rules

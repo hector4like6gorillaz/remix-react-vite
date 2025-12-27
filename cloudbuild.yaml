@@ -1,29 +1,30 @@
+serviceAccount: '$_SERVICE_ACCOUNT'
+
 steps:
-  # -------------------------------------------------------------------------
-  # 1. Construir la imagen Docker
-  # -------------------------------------------------------------------------
-  # Cloud Build usa automáticamente el "Dockerfile" de la raíz.
-  # Solo le pasamos el TAG que calculamos en GitLab.
   - name: 'gcr.io/cloud-builders/docker'
-    args: [
-      'build',
-      '-t', '$_FRONT_IMAGE_TAG',
-      '.' 
-    ]
+    args:
+      - 'build'
+      - '-t'
+      - '${_FRONT_IMAGE_TAG}'
+      - '--build-arg'
+      - 'BUILD_MODE=${_BUILD_MODE}'
+      - '--build-arg'
+      - 'VITE_API_BASE_URL=${_VITE_API_BASE_URL}'
+      - '.'
 
-  # -------------------------------------------------------------------------
-  # 2. Subir la imagen al Artifact Registry de Google
-  # -------------------------------------------------------------------------
   - name: 'gcr.io/cloud-builders/docker'
-    args: ['push', '$_FRONT_IMAGE_TAG']
-
-# ---------------------------------------------------------------------------
-# SUBSTITUTIONS
-# ---------------------------------------------------------------------------
-# Solo recibimos el nombre de la imagen. 
-# Ya NO necesitamos _BUILD_MODE ni _API_URLS porque eso se inyecta en el Deploy.
-substitutions:
-  _FRONT_IMAGE_TAG: 'latest'
+    args:
+      - 'push'
+      - '${_FRONT_IMAGE_TAG}'
 
 images:
-  - '$_FRONT_IMAGE_TAG'
+  - '${_FRONT_IMAGE_TAG}'
+
+substitutions:
+  _FRONT_IMAGE_TAG: 'latest'
+  _BUILD_MODE: 'production'
+  _VITE_API_BASE_URL: ''
+  _SERVICE_ACCOUNT: ''
+
+options:
+  logging: CLOUD_LOGGING_ONLY
