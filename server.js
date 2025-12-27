@@ -5,7 +5,6 @@ import express from 'express'
 import morgan from 'morgan'
 import path from 'path'
 import { fileURLToPath } from 'url'
-// 1. IMPORTAR EL MIDDLEWARE DE PROXY
 import { createProxyMiddleware } from 'http-proxy-middleware'
 
 const __filename = fileURLToPath(import.meta.url)
@@ -16,31 +15,24 @@ const app = express()
 app.use(compression())
 app.disable('x-powered-by')
 
-// --- CONFIGURACIÓN DEL PROXY (Force Proxy) ---
-// Esto replica lo que tenías en vite.config.ts
+// --- PROXY ---
 const apiBaseUrl = process.env.API_BASE_URL || 'https://tu-backend-real.com'
-
 console.log(`🔌 Configurando Proxy: /api -> ${apiBaseUrl}`)
 
 app.use(
-  '/api', // 1. Atrapamos todo lo que empiece con /api
+  '/api',
   createProxyMiddleware({
-    target: apiBaseUrl, // 2. Lo mandamos al backend real
+    target: apiBaseUrl,
     changeOrigin: true,
-    secure: false, // Por si tu backend tiene https con certificado auto-firmado
-    pathRewrite: {
-      '^/api': '', // 3. Quitamos el prefijo '/api' antes de enviarlo (igual que en Vite)
-    },
-    // Opcional: Logs para ver si funciona
-    onProxyReq: (proxyReq, req, res) => {
-      // console.log(`[Proxy] ${req.method} ${req.path} -> ${apiBaseUrl}${proxyReq.path}`);
-    },
+    secure: false,
+    pathRewrite: { '^/api': '' },
   })
 )
-// ---------------------------------------------
 
-const assetsBuildPath = path.join(__dirname, 'build', 'client', 'assets')
-const publicBuildPath = path.join(__dirname, 'build', 'client')
+// --- STATIC FILES ---
+// Usamos el mismo nombre de variable en todo el archivo: clientBuildPath
+const clientBuildPath = path.join(__dirname, 'build', 'client')
+const assetsBuildPath = path.join(clientBuildPath, 'assets')
 
 console.log('📂 Ruta Assets Física:', assetsBuildPath)
 
@@ -52,9 +44,10 @@ app.use(
     fallthrough: false,
   })
 )
-app.use(express.static(publicBuildPath, { maxAge: '1h' }))
+app.use(express.static(clientBuildPath, { maxAge: '1h' }))
 app.use(morgan('tiny'))
 
+// --- SSR ---
 app.use(
   createRequestHandler({
     build: async () => {
@@ -72,8 +65,8 @@ app.use(
 
 const port = process.env.PORT || 3000
 
-// CAMBIO AQUÍ: Agregamos el host "0.0.0.0" explícitamente
 app.listen(port, '0.0.0.0', () => {
   console.log(`✅ Express server listening on http://0.0.0.0:${port}`)
+  // AHORA SÍ COINCIDE EL NOMBRE
   console.log(`📂 Sirviendo estáticos desde: ${clientBuildPath}`)
 })
