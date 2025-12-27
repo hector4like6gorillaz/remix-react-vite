@@ -2,7 +2,7 @@ version: '3.8'
 
 services:
   remix-app:
-    container_name: remix-ssr-prod-sim
+    container_name: front-remix
     build:
       context: .
       dockerfile: Dockerfile
