@@ -7,12 +7,12 @@ variables:
   FRONT_SERVICE_NAME: "remix-front"
   PORT: "5173"
 
-# --- Definición de Stages (SOLO 2) ---
+# --- Definición de Stages (SOLO 3) ---
 stages:
   - check-auth
   - build
   - deploy
-  
+
 # --- Reglas Reutilizables ---
 .front-rules: &front-rules
   - if: '$CI_COMMIT_BRANCH == "dev"'
@@ -57,18 +57,20 @@ stages:
   before_script:
     - echo "--- GCP Authentication ($ENVIRONMENT) ---"
     
-    # 1. Lógica de selección de proyecto y cuenta de servicio
+    # 1. Lógica de selección de variables
     - |
       if [ "$ENVIRONMENT" = "dev" ]; then
         export KEY_FILE="$GCP_KEY_DEV"
         export PROJECT_ID="ana-seguros-sgc-dev"
         export ARTIFACT_REPO="sgc-dev-registry"
+        export SECRET_NAME="ana-seguros-secretmanager-dev" # Faltaba definir esto si usas dev
         export SA_EMAIL="sgc-dev-deployment-sa@ana-seguros-sgc-dev.iam.gserviceaccount.com"
 
       elif [ "$ENVIRONMENT" = "qa" ]; then
         export KEY_FILE="$GCP_KEY_QA"
         export PROJECT_ID="ana-seguros-sgc-qa"
         export ARTIFACT_REPO="sgc-qa-registry"
+        export SECRET_NAME="ana-seguros-secretmanager-qa" # Faltaba definir esto si usas qa
         export SA_EMAIL="sgc-qa-deployment-sa@ana-seguros-sgc-qa.iam.gserviceaccount.com"
 
       elif [ "$ENVIRONMENT" = "prod" ]; then
@@ -76,7 +78,10 @@ stages:
         # Configuración para el Lab/Prod
         export PROJECT_ID="ana-seguros-researchdev-lab" 
         export ARTIFACT_REPO="ana-seguros-artifactregistry-lab" 
-        # Cuenta que tiene permisos de Storage Admin
+        
+        # --- [CORRECCIÓN 1] AQUÍ FALTABA ESTA LÍNEA ---
+        export SECRET_NAME="ana-seguros-secretmanager-lab"
+        
         export SA_EMAIL="researchdev-lab-deployment@ana-seguros-researchdev-lab.iam.gserviceaccount.com"
 
       else
@@ -92,6 +97,9 @@ stages:
     - export GCP_PROJECT_ID=$PROJECT_ID
     - export ARTIFACT_REGISTRY_REPO=$ARTIFACT_REPO
     - export GCP_SA_EMAIL=$SA_EMAIL
+    
+    # --- [CORRECCIÓN 2] AQUÍ FALTABA EXPORTARLO ---
+    - export GCP_SECRET_NAME=$SECRET_NAME
 
 # ====================================================
 # JOB 1: VERIFICAR CREDENCIALES
@@ -104,6 +112,7 @@ validate-env:
     - echo "Ambiente detectado $ENVIRONMENT"
     - echo "Proyecto GCP activo:"
     - gcloud config get-value project
+    - echo "Secret Name Detectado '$GCP_SECRET_NAME'"
   rules: *front-rules
 
 # ====================================================
@@ -116,16 +125,12 @@ build-front:
     - |
       echo "--- 🏗️ Iniciando Cloud Build ---"
       
-      # Tag dinámico
       export FRONT_IMAGE_TAG="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${ARTIFACT_REGISTRY_REPO}/${FRONT_SERVICE_NAME}:latest"
-      
-      # Identidad para corregir error 403
       export FULL_SERVICE_ACCOUNT="projects/${GCP_PROJECT_ID}/serviceAccounts/${GCP_SA_EMAIL}"
       
       echo "Imagen: $FRONT_IMAGE_TAG"
       echo "Usando Identidad: $FULL_SERVICE_ACCOUNT"
       
-      # Ejecutamos el build
       gcloud builds submit . \
         --config=cloudbuild.yaml \
         --substitutions=_FRONT_IMAGE_TAG="${FRONT_IMAGE_TAG}",_BUILD_MODE="${ENVIRONMENT}",_VITE_API_BASE_URL="",_SERVICE_ACCOUNT="${FULL_SERVICE_ACCOUNT}" \
@@ -134,8 +139,8 @@ build-front:
   needs: ["validate-env"]
   rules: *front-rules
 
-  # ====================================================
-# JOB 3: DEPLOY (Nuevo)
+# ====================================================
+# JOB 3: DEPLOY
 # ====================================================
 deploy-front:
   stage: deploy
@@ -144,14 +149,18 @@ deploy-front:
     - |
       echo "--- 🚀 Desplegando en Cloud Run ($ENVIRONMENT) ---"
       
-      # Reconstruimos el tag (debe coincidir con el del build)
       export FRONT_IMAGE_TAG="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${ARTIFACT_REGISTRY_REPO}/${FRONT_SERVICE_NAME}:latest"
       
       echo "Servicio: $FRONT_SERVICE_NAME"
       echo "Proyecto Destino: $GCP_PROJECT_ID"
       echo "Inyectando secreto: '$GCP_SECRET_NAME' en /app/.env"
 
-      # Deploy usando Secrets y forzando el proyecto correcto
+      # Validación de seguridad para que no falle el comando gcloud
+      if [ -z "$GCP_SECRET_NAME" ]; then
+        echo "❌ ERROR: GCP_SECRET_NAME está vacío. Revisa el bloque .gcp-auth."
+        exit 1
+      fi
+
       gcloud run deploy "$FRONT_SERVICE_NAME" \
         --image="$FRONT_IMAGE_TAG" \
         --region="$GCP_REGION" \
