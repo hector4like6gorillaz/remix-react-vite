@@ -149,24 +149,18 @@ deploy-front:
       export FRONT_IMAGE_TAG="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${ARTIFACT_REGISTRY_REPO}/${FRONT_SERVICE_NAME}:latest"
       
       echo "Servicio: $FRONT_SERVICE_NAME"
-      echo "Proyecto Destino: $GCP_PROJECT_ID"
-      echo "Inyectando secreto: '$GCP_SECRET_NAME'"
-      echo "Usando Service Account para ejecución: $GCP_SA_EMAIL"
+      echo "Inyectando secreto: '$GCP_SECRET_NAME' en /secrets/.env"
 
-      if [ -z "$GCP_SECRET_NAME" ]; then
-        echo "❌ ERROR: GCP_SECRET_NAME está vacío."
-        exit 1
-      fi
+      if [ -z "$GCP_SECRET_NAME" ]; then echo "❌ ERROR: GCP_SECRET_NAME vacío."; exit 1; fi
 
-      # AQUI ESTA LA MAGIA: --service-account
-      # Esto fuerza a Cloud Run a usar la cuenta researchdev... en lugar de la default
+      # CAMBIO AQUÍ: Montamos en /secrets/.env en lugar de /app/.env
       gcloud run deploy "$FRONT_SERVICE_NAME" \
         --image="$FRONT_IMAGE_TAG" \
         --region="$GCP_REGION" \
         --platform=managed \
         --port=$PORT \
         --allow-unauthenticated \
-        --set-secrets="/app/.env=${GCP_SECRET_NAME}:latest" \
+        --set-secrets="/secrets/.env=${GCP_SECRET_NAME}:latest" \
         --service-account="${GCP_SA_EMAIL}" \
         --project="${GCP_PROJECT_ID}"
         
