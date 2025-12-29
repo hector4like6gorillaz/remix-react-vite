@@ -15,11 +15,13 @@ import { store } from './store'
 import { ToastContainer } from 'react-toastify'
 import { QueryClient, QueryClientProvider } from 'react-query'
 import { getServerEnv } from './services/env.server'
+import logoPng from './assets/logos/logo.png'
 
 const queryClient = new QueryClient()
 
 export const links: Route.LinksFunction = () => [
   { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+  { rel: 'icon', href: logoPng },
   // ...
 ]
 
