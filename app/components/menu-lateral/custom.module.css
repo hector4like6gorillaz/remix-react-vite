@@ -1,5 +1,0 @@
-.customPopover :global(.ant-popover-inner) {
-  padding: 0 !important;
-  background-color: transparent !important;
-  border-radius: 10rem;
-}
