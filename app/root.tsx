@@ -9,19 +9,21 @@ import {
 } from 'react-router'
 
 import type { Route } from './+types/root'
-import 'app/styles/index.css'
+import globalStyles from 'app/styles/index.css?url'
 import { Provider } from 'react-redux'
 import { store } from './store'
+import toastifyStyles from 'react-toastify/dist/ReactToastify.css?url'
 import { ToastContainer } from 'react-toastify'
 import { QueryClient, QueryClientProvider } from 'react-query'
-import { getServerEnv } from './services/env.server'
+import { getServerEnv } from './configs/env.server'
 import logoPng from './assets/logos/logo.png'
 
 const queryClient = new QueryClient()
 
 export const links: Route.LinksFunction = () => [
-  { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+  { rel: 'stylesheet', href: globalStyles },
   { rel: 'icon', href: logoPng },
+  { rel: 'stylesheet', href: toastifyStyles },
   // ...
 ]
 

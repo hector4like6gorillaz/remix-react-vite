@@ -1,4 +1,4 @@
-import type { EnvConfig } from '../services/env.server'
+import type { EnvConfig } from '../configs/env.server'
 
 declare global {
   interface Window {

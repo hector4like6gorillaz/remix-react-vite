@@ -1,9 +1,7 @@
-// app/services/env.client.ts
 import type { AppEnv } from './env.shared'
 
 export function getClientEnv(): AppEnv {
   if (typeof window === 'undefined') {
-    // SSR fallback: NO ROMPER
     return {
       API_BASE_URL: '',
       FORCE_PROXY: false,

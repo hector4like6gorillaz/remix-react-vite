@@ -1,5 +1,4 @@
 import { Modal, type ModalProps } from 'antd'
-import './custom-modal.css'
 
 interface ModalCustomProps extends ModalProps {
   children?: React.ReactNode
@@ -7,7 +6,19 @@ interface ModalCustomProps extends ModalProps {
 
 const ModalCustom = ({ children, className, ...rest }: ModalCustomProps) => {
   return (
-    <Modal {...rest} className={`my-custom-modal-override ${className || ''}`}>
+    <Modal
+      {...rest}
+      closable={false}
+      className={className}
+      modalRender={() => (
+        <div
+          className="bg-transparent pointer-events-auto"
+          onMouseDown={(e) => e.stopPropagation()}
+        >
+          {children}
+        </div>
+      )}
+    >
       {children}
     </Modal>
   )

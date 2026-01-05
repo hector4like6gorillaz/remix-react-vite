@@ -5,7 +5,7 @@ import { memo, useEffect, useState } from 'react'
 import { FaPowerOff, FaRegCopy } from 'react-icons/fa6'
 import MenuIcon from './MenuIcon'
 import { Button, Divider, Popover } from 'antd'
-import style from './custom.module.css'
+
 import Instrucctions from './Instrucctions'
 import CloseSessionModal from './CloseSessionModal'
 import { LuSend } from 'react-icons/lu'
@@ -16,6 +16,7 @@ import AnaLogo from '~/assets/logos/AnaLogo'
 import { useSelector } from 'react-redux'
 import type { RootState } from '~/store'
 import { obtenerIniciales } from '~/utils/words-utilities'
+import PopoverCustom from '../custom-popover/PopoverCustom'
 
 const LateralMenu = ({}: {
   handleModalNewChat?: () => void
@@ -101,12 +102,12 @@ const LateralMenu = ({}: {
             label="Claveteador"
           />
 
-          <Popover
+          <PopoverCustom
             trigger="click"
             placement="rightBottom"
             open={showHelp}
             onOpenChange={() => setshowHelp(!showHelp)}
-            overlayClassName={style.customPopover}
+            
             content={
               <div className="flex flex-col items-center justify-around gap-y-spacing-1-r bg-black-200 rounded-2xl h-fit p-1.5 relative">
                 <div className="flex absolute z-10 right-spacing-0.5-r top-spacing-0.5-r m-auto">
@@ -133,7 +134,7 @@ const LateralMenu = ({}: {
                 label="Ayuda"
               />
             </div>
-          </Popover>
+          </PopoverCustom>
           {/*
           <MenuIcon onClick={() => setshowReportProblem(true)} selected={false} Icon={LuFlag} label='Reportar error' />
             */}

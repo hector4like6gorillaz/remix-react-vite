@@ -9,10 +9,7 @@ const getEnv = (key: keyof Window['ENV']) => {
   return null
 }
 
-const isLocalDev = getEnv('FORCE_PROXY') === 'true'
-const apiBaseUrl = getEnv('API_BASE_URL')
-
-export const baseURL = isLocalDev ? '/api' : apiBaseUrl || '/api-fallback'
+export const baseURL = getEnv('API_BASE_URL') || ''
 
 const getSecureToken = async (): Promise<string | null> => {
   try {
