@@ -1,0 +1,45 @@
+# Stage 1: Build static assets
+FROM node:22.11.0-alpine AS builder
+
+WORKDIR /app
+
+# Enable corepack for yarn support
+RUN corepack enable
+
+# Copy package management files and install dependencies
+COPY package.json yarn.lock* ./
+RUN yarn install --frozen-lockfile
+
+# Copy the rest of the application source code
+COPY . .
+
+# Set a default build mode if not provided
+ARG BUILD_MODE=workspace
+# Build the application
+RUN yarn run build:${BUILD_MODE}
+
+
+# Stage 2: Production server
+FROM nginx:alpine
+
+# Install gettext for envsubst
+RUN apk add --no-cache gettext sed
+
+# Copy the built application from the builder stage to Nginx's web root
+COPY --from=builder /app/build /usr/share/nginx/html
+
+# Copy the Nginx configuration template for local development
+COPY ./nginx/nginx.localdev.conf /etc/nginx/templates/default.conf.template
+
+# Copy the entrypoint script for local development
+COPY ./entrypoint.localdev.sh /entrypoint.localdev.sh
+
+# Fix CRLF line endings in the script and make it executable
+RUN sed -i 's/\r$//' /entrypoint.localdev.sh && \
+    chmod +x /entrypoint.localdev.sh
+
+# Expose the default Nginx port
+EXPOSE 80
+
+# Set the entrypoint for the container
+ENTRYPOINT ["/entrypoint.localdev.sh"]

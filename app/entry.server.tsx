@@ -1,5 +1,5 @@
 import { PassThrough } from 'stream'
-import type { AppLoadContext, EntryContext } from 'react-router'
+import type { EntryContext } from 'react-router'
 import { ServerRouter } from 'react-router'
 import { isbot } from 'isbot'
 import { renderToPipeableStream } from 'react-dom/server'
@@ -11,12 +11,14 @@ export default function handleRequest(
   responseStatusCode: number,
   responseHeaders: Headers,
   routerContext: EntryContext,
-  _loadContext: AppLoadContext,
 ) {
   return new Promise((resolve, reject) => {
     let shellRendered = false
-
+    // Detectamos si es un bot (Googlebot, etc) o un usuario real
     const userAgent = request.headers.get('user-agent')
+
+    // Si es un bot, esperamos a que TODO cargue (onAllReady)
+    // Si es un humano, enviamos lo que tengamos rápido (onShellReady)
     const readyOption =
       userAgent && isbot(userAgent) ? 'onAllReady' : 'onShellReady'
 
@@ -44,7 +46,7 @@ export default function handleRequest(
         },
         onError(error: unknown) {
           responseStatusCode = 500
-
+          // Loggear error en servidor
           if (shellRendered) {
             console.error(error)
           }
@@ -52,10 +54,12 @@ export default function handleRequest(
       },
     )
 
+    // Abortar si tarda mucho
     setTimeout(abort, streamTimeout + 1000)
   })
 }
 
+// Función auxiliar para convertir Node Stream a Web Stream (Standard)
 import { Readable } from 'stream'
 
 function createReadableStreamFromReadable(source: Readable) {

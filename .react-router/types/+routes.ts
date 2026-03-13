@@ -14,19 +14,16 @@ type Pages = {
   "/": {
     params: {};
   };
-  "/pokemon": {
+  "/close-session": {
     params: {};
   };
-  "/close-session": {
+  "/home": {
     params: {};
   };
   "/login": {
     params: {};
   };
   "/dashboard": {
-    params: {};
-  };
-  "/claveter": {
     params: {};
   };
   "/*": {
@@ -39,23 +36,23 @@ type Pages = {
 type RouteFiles = {
   "root.tsx": {
     id: "root";
-    page: "/" | "/pokemon" | "/close-session" | "/login" | "/dashboard" | "/claveter" | "/*";
+    page: "/" | "/close-session" | "/home" | "/login" | "/dashboard" | "/*";
   };
   "routes/_index.tsx": {
     id: "routes/_index";
     page: "/";
   };
-  "routes/pokemon.tsx": {
-    id: "routes/pokemon";
-    page: "/pokemon";
-  };
   "routes/close-session.tsx": {
     id: "routes/close-session";
     page: "/close-session";
   };
+  "routes/home.tsx": {
+    id: "routes/home";
+    page: "/home";
+  };
   "routes/SplashInit.tsx": {
     id: "routes/SplashInit";
-    page: "/" | "/login" | "/dashboard" | "/claveter";
+    page: "/" | "/login" | "/dashboard";
   };
   "routes/hideOnAutenticated.tsx": {
     id: "routes/hideOnAutenticated";
@@ -67,19 +64,15 @@ type RouteFiles = {
   };
   "routes/PrivateRoute.tsx": {
     id: "routes/PrivateRoute";
-    page: "/" | "/dashboard" | "/claveter";
+    page: "/" | "/dashboard";
   };
   "routes/MainLayout.tsx": {
     id: "routes/MainLayout";
-    page: "/" | "/dashboard" | "/claveter";
+    page: "/" | "/dashboard";
   };
   "routes/dashboard.tsx": {
     id: "routes/dashboard";
     page: "/dashboard";
-  };
-  "routes/claveter.tsx": {
-    id: "routes/claveter";
-    page: "/claveter";
   };
   "routes/404.tsx": {
     id: "routes/404";
@@ -90,14 +83,13 @@ type RouteFiles = {
 type RouteModules = {
   "root": typeof import("./app/root.tsx");
   "routes/_index": typeof import("./app/routes/_index.tsx");
-  "routes/pokemon": typeof import("./app/routes/pokemon.tsx");
   "routes/close-session": typeof import("./app/routes/close-session.tsx");
+  "routes/home": typeof import("./app/routes/home.tsx");
   "routes/SplashInit": typeof import("./app/routes/SplashInit.tsx");
   "routes/hideOnAutenticated": typeof import("./app/routes/hideOnAutenticated.tsx");
   "routes/login": typeof import("./app/routes/login.tsx");
   "routes/PrivateRoute": typeof import("./app/routes/PrivateRoute.tsx");
   "routes/MainLayout": typeof import("./app/routes/MainLayout.tsx");
   "routes/dashboard": typeof import("./app/routes/dashboard.tsx");
-  "routes/claveter": typeof import("./app/routes/claveter.tsx");
   "routes/404": typeof import("./app/routes/404.tsx");
 };

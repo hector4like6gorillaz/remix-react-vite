@@ -2,10 +2,11 @@ import { Spin } from 'antd'
 import { useEffect } from 'react'
 import { useDispatch } from 'react-redux'
 import AnaLogo from '~/assets/logos/AnaLogo'
-import { mapRoutes } from '~/constants/routesMap'
-import useCommonFunctions from '~/hooks/useCommonFunctions'
-import { localForageKeys, storeKeys } from '~/services/localForage/keys'
-import { removeItemForage } from '~/services/localForage/localForage.store'
+
+import useCommonFunctions from '~/shared/hooks/useCommonFunctions'
+import { mapRoutes } from '~/shared/routes/routesMap'
+import { localForageKeys, storeKeys } from '~/shared/storage/keys'
+import { removeItemForage } from '~/shared/storage/localForage.store'
 import { handleAutenticated } from '~/store/reducers/userSlice'
 
 const CloseSessionModule = () => {

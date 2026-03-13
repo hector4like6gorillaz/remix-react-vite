@@ -3,13 +3,15 @@ import { useCallback, useMemo, useReducer } from 'react'
 import { initialStateLogin, LoginReducer } from '../login.reducer'
 import { useDispatch } from 'react-redux'
 import { useNavigate } from 'react-router'
-import { useUserInformation } from '~/services/querys/splash.query'
-import { setItemForage } from '~/services/localForage/localForage.store'
-import { localForageKeys, storeKeys } from '~/services/localForage/keys'
+import { useUserInformation } from '~/features/splash/api/splash.query'
+import { setItemForage } from '~/shared/storage/localForage.store'
+import { localForageKeys, storeKeys } from '~/shared/storage/keys'
 import { setUserInfo } from '~/store/reducers/userSlice'
-import { mapRoutes } from '~/constants/routesMap'
-import { notifyToast } from '~/utils/toast.utils'
-import { getMsalInstance } from '~/configs/msal.service'
+
+import { notifyToast } from '~/shared/utils/toast.utils'
+import { mapRoutes } from '~/shared/routes/routesMap'
+import { getMsalInstance } from '~/shared/integrations/azure/msal.service'
+
 
 const useLogin = () => {
   const dispatch = useDispatch()

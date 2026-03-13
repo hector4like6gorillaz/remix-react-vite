@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
 import { Outlet, useNavigate } from 'react-router'
-import { mapRoutes } from '~/constants/routesMap'
+import { mapRoutes } from '~/shared/routes/routesMap'
+
 import type { RootState } from '~/store'
 
 const HideOnAutenticated = () => {

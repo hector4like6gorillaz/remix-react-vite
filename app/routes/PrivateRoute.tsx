@@ -1,6 +1,7 @@
 import { useSelector } from 'react-redux'
 import { Navigate, Outlet } from 'react-router'
-import { mapRoutes } from '~/constants/routesMap'
+import { mapRoutes } from '~/shared/routes/routesMap'
+
 import type { RootState } from '~/store'
 
 const PrivateRoute = () => {

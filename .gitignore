@@ -15,6 +15,8 @@
 
 # Node/Frontend build artifacts
 /node_modules/
+/.cache/
+/.react-router/
 
 ###################################
 # 2. Local IDE and Debugging

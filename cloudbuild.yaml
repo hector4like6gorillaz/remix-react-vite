@@ -1,33 +1,19 @@
-# Esta línea le dice a Cloud Build: "Ejecuta todo usando esta identidad"
-serviceAccount: '$_SERVICE_ACCOUNT'
-
 steps:
-  # 1) Build de la imagen
+  # 1. Construir la imagen usando el Dockerfile de la raíz
   - name: 'gcr.io/cloud-builders/docker'
-    args:
-      - 'build'
-      - '-t'
-      - '${_FRONT_IMAGE_TAG}'
-      - '--build-arg'
-      - 'BUILD_MODE=${_BUILD_MODE}'
-      - '--build-arg'
-      - 'VITE_API_BASE_URL=${_VITE_API_BASE_URL}'
-      - '.'
+    args: [
+      'build',
+      '-t', '$_FRONT_IMAGE_TAG',
+      '.' 
+    ]
 
-  # 2) Push de la imagen a Artifact Registry
+  # 2. Subir la imagen al Artifact Registry
   - name: 'gcr.io/cloud-builders/docker'
-    args:
-      - 'push'
-      - '${_FRONT_IMAGE_TAG}'
+    args: ['push', '$_FRONT_IMAGE_TAG']
 
-images:
-  - '${_FRONT_IMAGE_TAG}'
-
+# Definimos la variable que recibiremos desde GitLab
 substitutions:
   _FRONT_IMAGE_TAG: 'latest'
-  _BUILD_MODE: 'production'
-  _VITE_API_BASE_URL: ''
-  _SERVICE_ACCOUNT: '' # Obligatorio definirlo vacío por defecto
 
-options:
-  logging: CLOUD_LOGGING_ONLY
+images:
+  - '$_FRONT_IMAGE_TAG'

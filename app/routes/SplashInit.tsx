@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Outlet } from 'react-router'
-import useSplash from '~/hooks/useSplash'
-import SplashModule from '~/pages/splash/SplashModule'
+import useSplash from '~/features/splash/hook/useSplash'
+import SplashModule from '~/features/splash/pages/SplashModule'
 
 const SplashLogic = () => {
   const { splashDone } = useSplash()
