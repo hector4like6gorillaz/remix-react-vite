@@ -1,6 +1,6 @@
 import { Outlet } from 'react-router'
-import LateralMenu from '~/components/menu-lateral/LateralMenu'
-import TopStatusBar from '~/components/top-statusbar/TopStatusBar'
+import LateralMenu from '~/shared/components/menu-lateral/LateralMenu'
+import TopStatusBar from '~/shared/components/top-statusbar/TopStatusBar'
 
 const MainLayout = () => {
   return (

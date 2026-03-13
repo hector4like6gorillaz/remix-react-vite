@@ -1,7 +1,6 @@
-import type { Route } from './+types/dashboard'
-import DasboardModule from '~/pages/dashboard/DasboardModule'
+import DasboardModule from '~/features/dashboard/pages/DasboardModule'
 
-export function meta({}: Route.MetaArgs) {
+export function meta() {
   return [
     { title: 'Dashboard' },
     { name: 'Dashboard module', content: 'You are in the dashboard' },

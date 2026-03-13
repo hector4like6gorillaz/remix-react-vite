@@ -1,7 +1,7 @@
-import type { Route } from './+types/login'
-import LoginModule from '~/pages/login/LoginModule'
+import LoginModule from '~/features/login/pages/LoginModule'
 
-export function meta({}: Route.MetaArgs) {
+export function meta() {
+  //  {}: Route.MetaArgs
   return [
     { title: 'Login' },
     { name: 'Login module', content: 'Puedes iniciar sesión aqui' },

@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   Object.assign(process.env, env)
 
-  const targetUrl = env.API_BASE_URL || 'https://tu-backend-real.com'
+  const targetUrl = env.API_BASE_URL || 'https://pokeapi.co/api/v2/'
 
   return {
     server: {

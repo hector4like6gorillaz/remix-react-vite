@@ -1,4 +1,4 @@
-import { AUTHSERVICE, SERVICE } from '~/services/config'
+import { AUTHSERVICE, SERVICE } from '~/shared/http/axios'
 import type { ILoginResponse } from '../login.interface'
 import type { IBaseApi } from '~/interfaces/baseApi.interface'
 

@@ -9,22 +9,23 @@ import {
 } from 'react-router'
 
 import type { Route } from './+types/root'
-import globalStyles from 'app/styles/index.css?url'
 import { Provider } from 'react-redux'
 import { store } from './store'
-import toastifyStyles from 'react-toastify/dist/ReactToastify.css?url'
 import { ToastContainer } from 'react-toastify'
 import { QueryClient, QueryClientProvider } from 'react-query'
-import { getServerEnv } from './configs/env.server'
-import logoPng from './assets/logos/logo.png'
+import { getServerEnv } from './shared/configs/env.server'
+import { ConfigProvider } from 'antd'
+import { useEffect } from 'react'
+import globalStyles from 'app/styles/index.css?url'
+import toastifyStyles from 'react-toastify/dist/ReactToastify.css?url'
+//import logoPng from './assets/logos/logo.png'
 
 const queryClient = new QueryClient()
 
 export const links: Route.LinksFunction = () => [
   { rel: 'stylesheet', href: globalStyles },
-  { rel: 'icon', href: logoPng },
+  //{ rel: 'icon', href: logoPng },
   { rel: 'stylesheet', href: toastifyStyles },
-  // ...
 ]
 
 export function loader() {
@@ -35,16 +36,53 @@ export function loader() {
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { ENV } = useLoaderData<typeof loader>()
+  useEffect(() => {
+    try {
+      const storedTheme = localStorage.getItem('theme')
+      const systemDark = window.matchMedia(
+        '(prefers-color-scheme: dark)',
+      ).matches
+
+      if (storedTheme === 'dark' || (!storedTheme && systemDark)) {
+        document.documentElement.classList.add('dark')
+      } else {
+        document.documentElement.classList.remove('dark')
+      }
+    } catch (e) {
+      console.error('Error setting theme', e)
+    }
+  }, [])
 
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
+        {/*
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        */}
+        <meta name="viewport" content="width=1280" />
         <Meta />
-
-        {/* 3. VERIFICACIÓN: El componente <Links /> debe estar aquí */}
         <Links />
+
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                try {
+                  var storedTheme = localStorage.getItem('theme');
+                  var systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                  var d = document.documentElement;
+                  
+                  if (storedTheme === 'dark' || (!storedTheme && systemDark)) {
+                    d.classList.add('dark');
+                  } else {
+                    d.classList.remove('dark');
+                  }
+                } catch (e) {}
+              })();
+            `,
+          }}
+        />
       </head>
       <body>
         {ENV && (
@@ -54,6 +92,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             }}
           />
         )}
+
         {children}
         <ScrollRestoration />
         <Scripts />
@@ -63,23 +102,34 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  return (
-    <Provider store={store}>
-      <QueryClientProvider client={queryClient}>
-        <ToastContainer
-          position="bottom-right"
-          autoClose={10000}
-          newestOnTop
-          closeOnClick={false}
-          pauseOnHover
-          draggable
-          theme="colored"
-          stacked
-        />
+  const PRIMARY_APP_COLOR = '#cd3359'
 
-        <Outlet />
-      </QueryClientProvider>
-    </Provider>
+  return (
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: PRIMARY_APP_COLOR,
+          controlOutline: `${PRIMARY_APP_COLOR}33`,
+        },
+      }}
+    >
+      <Provider store={store}>
+        <QueryClientProvider client={queryClient}>
+          <ToastContainer
+            position="bottom-right"
+            autoClose={10000}
+            newestOnTop
+            closeOnClick={false}
+            pauseOnHover
+            draggable
+            theme="colored"
+            stacked
+          />
+
+          <Outlet />
+        </QueryClientProvider>
+      </Provider>
+    </ConfigProvider>
   )
 }
 
