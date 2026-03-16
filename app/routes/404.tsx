@@ -1,4 +1,4 @@
-import NotFoundPage from '~/pages/404/NotFound'
+import NotFoundPage from '~/features/404/NotFound'
 
 export function meta() {
   return [

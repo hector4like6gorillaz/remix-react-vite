@@ -1,4 +1,4 @@
-import CloseSessionModule from '~/pages/close-session/CloseSessionModule'
+import CloseSessionModule from '~/features/close-session/CloseSessionModule'
 
 export function meta() {
   return [
