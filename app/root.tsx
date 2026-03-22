@@ -102,7 +102,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  const PRIMARY_APP_COLOR = '#cd3359'
+  const PRIMARY_APP_COLOR = '#334155'
 
   return (
     <ConfigProvider

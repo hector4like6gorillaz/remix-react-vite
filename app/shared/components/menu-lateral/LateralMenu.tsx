@@ -1,18 +1,17 @@
 import { IoClose } from 'react-icons/io5'
-import { FaRegQuestionCircle } from 'react-icons/fa'
+
 import { PiHouseLineBold } from 'react-icons/pi'
 import { memo, useEffect, useState } from 'react'
 import { FaPowerOff, FaRegCopy } from 'react-icons/fa6'
 import MenuIcon from './MenuIcon'
-import { Button, Divider, Popover } from 'antd'
-import style from './custom.module.css'
-import Instrucctions from './Instrucctions'
+import { Divider } from 'antd'
+
 import CloseSessionModal from './CloseSessionModal'
 import { LuSend } from 'react-icons/lu'
 import ModalCustom from '../custom-modal/ModalCustom'
 import { useLocation, useNavigate } from 'react-router'
 
-import AnaLogo from '~/assets/logos/AnaLogo'
+import logo from '~/assets/logos/remix.png'
 import { useSelector } from 'react-redux'
 import type { RootState } from '~/store'
 import { obtenerIniciales } from '~/shared/utils/words-utilities'
@@ -24,7 +23,6 @@ const LateralMenu = () => {
   const name = obtenerIniciales(userInfo?.name || '')
   const navigate = useNavigate()
   const [closeSessionModal, setcloseSessionModal] = useState(false)
-  const [showHelp, setshowHelp] = useState(false)
   const [selected, setselected] = useState(1)
   const [showReportProblem, setshowReportProblem] = useState(false)
 
@@ -82,7 +80,7 @@ const LateralMenu = () => {
       </ModalCustom>
       <div>
         <div className="h-20 flex items-center px-6 border-b border-gray-100">
-          <AnaLogo className="fill-primary stroke-primary w-16 h-auto" />
+          <img className="fill-primary stroke-primary w-16 h-auto" src={logo} />
         </div>
 
         <nav className="flex flex-col gap-1 p-4 mt-2">
@@ -98,43 +96,6 @@ const LateralMenu = () => {
             Icon={PiHouseLineBold}
             label="Claveteador"
           />
-
-          <Popover
-            trigger="click"
-            placement="rightBottom"
-            open={showHelp}
-            onOpenChange={() => setshowHelp(!showHelp)}
-            overlayClassName={style.customPopover}
-            content={
-              <div className="flex flex-col items-center justify-around gap-y-spacing-1-r bg-black-200 rounded-2xl h-fit p-1.5 relative">
-                <div className="flex absolute z-10 right-spacing-0.5-r top-spacing-0.5-r m-auto">
-                  <IoClose
-                    onClick={() => setshowHelp(false)}
-                    className="cursor-pointer fill-primary w-spacing-1-r h-spacing-1-r"
-                  />
-                </div>
-                <p className="p-0 m-0 font-BariolBold!">Instrucciones de uso</p>
-                <Instrucctions />
-                <Button
-                  type="primary"
-                  className="w-full! h-[1.9rem]! hover:bg-primary-300! active:bg-primary-200!"
-                >
-                  Abrir manual
-                </Button>
-              </div>
-            }
-          >
-            <div>
-              <MenuIcon
-                selected={false}
-                Icon={FaRegQuestionCircle}
-                label="Ayuda"
-              />
-            </div>
-          </Popover>
-          {/*
-          <MenuIcon onClick={() => setshowReportProblem(true)} selected={false} Icon={LuFlag} label='Reportar error' />
-            */}
 
           <MenuIcon
             onClick={() => setcloseSessionModal(true)}
