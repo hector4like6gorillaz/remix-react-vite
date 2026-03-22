@@ -1,22 +1,22 @@
 /*prymary colors ligh theme*/
 @theme {
-  --color-primary: #cd3359;
-  --color-primary-100: #fce4ea;
-  --color-primary-200: #f7b3c0;
-  --color-primary-300: #e76b80;
-  --color-primary-400: #d92d50;
-  --color-primary-500: #c2002f;
+  --color-primary: #4f46e5;
+  --color-primary-100: #eef2ff;
+  --color-primary-200: #c7d2fe;
+  --color-primary-300: #a5b4fc;
+  --color-primary-400: #818cf8;
+  --color-primary-500: #6366f1;
 
-  --color-secondary: #56ccf2;
-  --color-secondary-100: #e4f7fc;
-  --color-secondary-200: #b4e9f8;
-  --color-secondary-300: #82daf3;
-  --color-secondary-400: #56ccf2;
-  --color-secondary-500: #2bbbe8;
+  --color-secondary: #64748b;
+  --color-secondary-100: #f1f5f9;
+  --color-secondary-200: #cbd5f5;
+  --color-secondary-300: #94a3b8;
+  --color-secondary-400: #64748b;
+  --color-secondary-500: #475569;
 
-  --color-background: #f2f2f2;
+  --color-background: #f8fafc;
   --color-surface: #ffffff;
-  --color-text: #121212;
+  --color-text: #0f172a;
 }
 /*prymary colors ligh theme*/
 @theme {
@@ -40,11 +40,11 @@
 }
 /*font colors*/
 @theme {
-  --color-black-500: #99999B;
-  --color-black-400: #555559;
-  --color-black-300: #8f8f8f;
-  --color-black-200: #c7c7c7;
-  --color-black-100: #DDDDDE;
+  --color-black-500: #020617;
+  --color-black-400: #1e293b;
+  --color-black-300: #475569;
+  --color-black-200: #94a3b8;
+  --color-black-100: #e2e8f0;
 }
 /*Warning colors*/
 @theme {
