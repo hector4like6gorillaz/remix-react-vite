@@ -1,13 +1,7 @@
 import axios from 'axios'
 import { getItemForage } from '../storage/localForage.store'
 import { storeKeys, localForageKeys } from '../storage/keys'
-
-const getEnv = (key: keyof Window['ENV']) => {
-  if (typeof window !== 'undefined' && window.ENV) {
-    return window.ENV[key]
-  }
-  return null
-}
+import { getEnv } from '../utils/get-env.utils'
 
 const isLocalDev = getEnv('FORCE_PROXY') === 'true'
 const apiBaseUrl = getEnv('API_BASE_URL')

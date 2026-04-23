@@ -1,5 +1,6 @@
 // app/services/env.shared.ts
 export type AppEnv = {
+  ENVIRONMENT: string
   API_BASE_URL: string
   FORCE_PROXY: boolean
   STORAGE_ENCRYPTION_KEY: string

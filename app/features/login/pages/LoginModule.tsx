@@ -6,7 +6,7 @@ import { FaGoogle, FaMicrosoft } from 'react-icons/fa6'
 import { memo } from 'react'
 
 const LoginModule = () => {
-  const { state } = useLogin()
+  const { state, login } = useLogin()
   const { loading } = state
 
   return (
@@ -37,6 +37,7 @@ const LoginModule = () => {
             type="primary"
             className="w-full! h-[3.2rem]! rounded-xl! shadow-md! hover:scale-[1.01]! transition-all!"
             loading={loading}
+            onClick={login}
           >
             Continuar con Microsoft
           </Button>

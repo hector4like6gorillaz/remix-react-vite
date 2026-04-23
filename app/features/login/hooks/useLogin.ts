@@ -12,7 +12,6 @@ import { notifyToast } from '~/shared/utils/toast.utils'
 import { mapRoutes } from '~/shared/routes/routesMap'
 import { getMsalInstance } from '~/shared/integrations/azure/msal.service'
 
-
 const useLogin = () => {
   const dispatch = useDispatch()
   const navigate = useNavigate()

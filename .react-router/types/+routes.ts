@@ -20,6 +20,9 @@ type Pages = {
   "/home": {
     params: {};
   };
+  "/workspace": {
+    params: {};
+  };
   "/login": {
     params: {};
   };
@@ -36,7 +39,7 @@ type Pages = {
 type RouteFiles = {
   "root.tsx": {
     id: "root";
-    page: "/" | "/close-session" | "/home" | "/login" | "/dashboard" | "/*";
+    page: "/" | "/close-session" | "/home" | "/workspace" | "/login" | "/dashboard" | "/*";
   };
   "routes/_index.tsx": {
     id: "routes/_index";
@@ -49,6 +52,10 @@ type RouteFiles = {
   "routes/home.tsx": {
     id: "routes/home";
     page: "/home";
+  };
+  "routes/workspace.tsx": {
+    id: "routes/workspace";
+    page: "/workspace";
   };
   "routes/SplashInit.tsx": {
     id: "routes/SplashInit";
@@ -85,6 +92,7 @@ type RouteModules = {
   "routes/_index": typeof import("./app/routes/_index.tsx");
   "routes/close-session": typeof import("./app/routes/close-session.tsx");
   "routes/home": typeof import("./app/routes/home.tsx");
+  "routes/workspace": typeof import("./app/routes/workspace.tsx");
   "routes/SplashInit": typeof import("./app/routes/SplashInit.tsx");
   "routes/hideOnAutenticated": typeof import("./app/routes/hideOnAutenticated.tsx");
   "routes/login": typeof import("./app/routes/login.tsx");

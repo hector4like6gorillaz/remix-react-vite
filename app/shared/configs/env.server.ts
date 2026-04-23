@@ -4,6 +4,7 @@
 
 export function getServerEnv() {
   return {
+    ENVIRONMENT: process.env.APP_ENV || 'dev',
     // Variables de api
     API_BASE_URL: process.env.API_BASE_URL || 'http://localhost:3000',
     FORCE_PROXY: process.env.FORCE_PROXY || 'false',

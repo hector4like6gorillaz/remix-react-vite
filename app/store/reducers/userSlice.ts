@@ -1,10 +1,9 @@
 import { createSlice } from '@reduxjs/toolkit'
 import type { PayloadAction } from '@reduxjs/toolkit'
-//import type { IUserInfo } from 'src/features/splash/splash.interfaces'
+import type { IUserInfo } from '~/features/splash/splash.interfaces'
 
 export interface UserInitState {
-  //userInfo: IUserInfo | null
-  userInfo: any | null
+  userInfo: IUserInfo | null
   splashDone: boolean
   isAutenticated: boolean
 }

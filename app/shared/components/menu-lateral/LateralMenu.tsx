@@ -20,7 +20,8 @@ import { mapRoutes } from '~/shared/routes/routesMap'
 const LateralMenu = () => {
   const { userInfo } = useSelector((state: RootState) => state.user)
   const { pathname } = useLocation()
-  const name = obtenerIniciales(userInfo?.name || '')
+
+  const name = obtenerIniciales(userInfo?.nombre_usuario || '')
   const navigate = useNavigate()
   const [closeSessionModal, setcloseSessionModal] = useState(false)
   const [selected, setselected] = useState(1)
@@ -114,11 +115,12 @@ const LateralMenu = () => {
 
           <div className="flex flex-col">
             <span className="text-sm font-bold text-gray-900 leading-none">
-              {userInfo?.name}
+              {userInfo?.nombre_usuario}
             </span>
-            {/**             
-            <span className='text-xs text-gray-500 mt-1'>Desarrollador</span>
-             */}
+
+            <span className="text-xs text-gray-500 mt-1">
+              {userInfo?.area_name}
+            </span>
           </div>
         </div>
       </div>

@@ -13,20 +13,16 @@ export const getMsalInstance = async (): Promise<PublicClientApplication> => {
     return msalInstance
   }
 
-  // 1. Generamos la config AQUI, asegurando que window.ENV ya existe
   const config = getConfigAzure()
 
-  // Debug: Verifica en la consola del navegador qué está llegando
   console.log('🔵 Inicializando MSAL con config:', config)
 
-  // Validación de seguridad para evitar el error "Invalid URL"
   if (!config.auth.authority || !config.auth.clientId) {
     throw new Error(
       'La configuración de MSAL (Authority o ClientID) está vacía. Revisa tus variables de entorno.',
     )
   }
 
-  // 2. Pasamos la config generada
   msalInstance = new PublicClientApplication(config)
 
   await msalInstance.initialize()

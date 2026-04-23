@@ -6,6 +6,7 @@ export function getClientEnv(): AppEnv {
   if (typeof window === 'undefined') {
     // SSR fallback: NO ROMPER
     return {
+      ENVIRONMENT: '',
       API_BASE_URL: '',
       FORCE_PROXY: false,
       STORAGE_ENCRYPTION_KEY: '',

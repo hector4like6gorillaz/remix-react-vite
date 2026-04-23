@@ -5,6 +5,7 @@ export const routeFiles = {
   index: 'routes/_index.tsx',
   closeSession: 'routes/close-session.tsx',
   home: 'routes/home.tsx',
+  workspace: 'routes/workspace.tsx',
   splash: 'routes/SplashInit.tsx',
   hideAuth: 'routes/hideOnAutenticated.tsx',
   private: 'routes/PrivateRoute.tsx',
@@ -18,6 +19,7 @@ export default [
   index(routeFiles.index),
   route(mapRoutes.closeSession, routeFiles.closeSession),
   route(mapRoutes.home, routeFiles.home),
+  route(mapRoutes.workspace, routeFiles.workspace),
   route('', routeFiles.splash, [
     route('', routeFiles.hideAuth, [route(mapRoutes.login, routeFiles.login)]),
     route('', routeFiles.private, [

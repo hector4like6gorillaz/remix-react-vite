@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import {
   FiShield,
   FiDatabase,
@@ -8,8 +9,18 @@ import {
   FiCheckCircle,
   FiPieChart,
 } from 'react-icons/fi'
+import { useNavigate } from 'react-router'
+import { mapRoutes } from '~/shared/routes/routesMap'
+import { getEnv } from '~/shared/utils/get-env.utils'
 
 const HomeModule = () => {
+  const appEnv = getEnv('ENVIRONMENT')
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    if (appEnv == 'workspace') navigate(mapRoutes.workspace)
+  }, [appEnv])
+
   const architecture = [
     {
       title: 'React Router v7',
