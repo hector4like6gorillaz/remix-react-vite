@@ -1,45 +1,114 @@
-# Stage 1: Build static assets
-FROM node:22.11.0-alpine AS builder
+# ==========================================
+# 1. BASE: Definimos la imagen base
+# ==========================================
+# Usamos Node 22 (Requerido por Vite 7) en versión Alpine (ligera)
+FROM node:22-alpine AS base
 
-WORKDIR /app
+WORKDIR /home/node/app
 
-# Enable corepack for yarn support
+# Habilitamos Corepack para usar la versión correcta de Yarn
 RUN corepack enable
 
-# Copy package management files and install dependencies
-COPY package.json yarn.lock* ./
+
+# ==========================================
+# 2. DEPS: Instalamos TODAS las dependencias
+# ==========================================
+FROM base AS deps
+
+# Copiamos solo los archivos de dependencias para aprovechar el caché de Docker
+COPY package.json yarn.lock ./
+
+# Instalamos todo (incluyendo devDependencies como Vite, Tailwind, TypeScript)
 RUN yarn install --frozen-lockfile
 
-# Copy the rest of the application source code
+
+# ==========================================
+# 3. PROD-DEPS: Solo dependencias de producción
+# ==========================================
+FROM base AS production-deps
+
+COPY package.json yarn.lock ./
+
+# Instalamos SOLO las dependencias necesarias para producción
+RUN yarn install --frozen-lockfile --production && yarn cache clean
+
+
+# ==========================================
+# 4. BUILDER: Compilamos la aplicación
+# ==========================================
+FROM base AS builder
+
+# Copiamos las dependencias completas del paso de deps
+COPY --from=deps /home/node/app/node_modules ./node_modules
+
+# Copiamos TODO el código fuente
 COPY . .
 
-# Set a default build mode if not provided
-ARG BUILD_MODE=workspace
-# Build the application
-RUN yarn run build:${BUILD_MODE}
+# Definimos variables para el build
+ENV NODE_ENV=production
+
+# Ejecutamos el build
+# Esto genera el build de React Router/Vite
+RUN yarn run build
 
 
-# Stage 2: Production server
-FROM nginx:alpine
+# ==========================================
+# 5. RUNNER: La imagen final que se ejecutará
+# ==========================================
+FROM base AS runner
 
-# Install gettext for envsubst
-RUN apk add --no-cache gettext sed
+WORKDIR /home/node/app
 
-# Copy the built application from the builder stage to Nginx's web root
-COPY --from=builder /app/build /usr/share/nginx/html
+# Configuramos el entorno de producción
+ENV NODE_ENV=production
 
-# Copy the Nginx configuration template for local development
-COPY ./nginx/nginx.localdev.conf /etc/nginx/templates/default.conf.template
+# Puerto de la aplicación
+ENV PORT=5173
 
-# Copy the entrypoint script for local development
-COPY ./entrypoint.localdev.sh /entrypoint.localdev.sh
 
-# Fix CRLF line endings in the script and make it executable
-RUN sed -i 's/\r$//' /entrypoint.localdev.sh && \
-    chmod +x /entrypoint.localdev.sh
+# ==========================================
+# A. Package manifests
+# ==========================================
+COPY --from=builder /home/node/app/package.json ./
+COPY --from=builder /home/node/app/yarn.lock ./
 
-# Expose the default Nginx port
-EXPOSE 80
 
-# Set the entrypoint for the container
-ENTRYPOINT ["/entrypoint.localdev.sh"]
+# ==========================================
+# B. Production dependencies
+# ==========================================
+COPY --from=production-deps /home/node/app/node_modules ./node_modules
+
+
+# ==========================================
+# C. Build generado
+# ==========================================
+COPY --from=builder /home/node/app/build ./build
+
+
+# ==========================================
+# D. Archivos públicos
+# ==========================================
+COPY --from=builder /home/node/app/public ./public
+
+
+# ==========================================
+# E. Servidor Express personalizado
+# ==========================================
+# El servidor está en:
+# /home/node/app/server/server.js
+#
+# Se copia TODO el directorio server porque server.js
+# depende de config, middleware, proxy, routes y services.
+COPY --from=builder /home/node/app/server ./server
+
+
+# ==========================================
+# F. Puerto
+# ==========================================
+EXPOSE 5173
+
+
+# ==========================================
+# G. Start
+# ==========================================
+CMD ["yarn", "start"]

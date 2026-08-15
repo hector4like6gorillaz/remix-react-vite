@@ -1,6 +1,9 @@
+version: "3.8"
+
 services:
   remix-app:
-    container_name: remix-ssr-prod-sim
+    container_name: front-remix
+
     build:
       context: .
       dockerfile: Dockerfile
@@ -9,8 +12,9 @@ services:
       - "5173:5173"
 
     environment:
-      - PORT=5173
-      - NODE_ENV=production
+      PORT: 5173
+      NODE_ENV: production
+      APP_ENV: dev
 
     env_file:
-      - .env
+      - .env.dev

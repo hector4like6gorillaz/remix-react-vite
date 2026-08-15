@@ -5,7 +5,6 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
-  useLoaderData,
 } from 'react-router'
 
 import type { Route } from './+types/root'
@@ -13,7 +12,6 @@ import { Provider } from 'react-redux'
 import { store } from './store'
 import { ToastContainer } from 'react-toastify'
 import { QueryClient, QueryClientProvider } from 'react-query'
-import { getServerEnv } from './shared/configs/env.server'
 import { ConfigProvider } from 'antd'
 import { useEffect } from 'react'
 import globalStyles from 'app/styles/index.css?url'
@@ -28,14 +26,7 @@ export const links: Route.LinksFunction = () => [
   { rel: 'stylesheet', href: toastifyStyles },
 ]
 
-export function loader() {
-  return {
-    ENV: getServerEnv(),
-  }
-}
-
 export function Layout({ children }: { children: React.ReactNode }) {
-  const { ENV } = useLoaderData<typeof loader>()
   useEffect(() => {
     try {
       const storedTheme = localStorage.getItem('theme')
@@ -85,14 +76,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
         />
       </head>
       <body>
-        {ENV && (
-          <script
-            dangerouslySetInnerHTML={{
-              __html: `window.ENV = ${JSON.stringify(ENV)};`,
-            }}
-          />
-        )}
-
         {children}
         <ScrollRestoration />
         <Scripts />

@@ -1,12 +1,9 @@
 import axios from 'axios'
+
 import { getItemForage } from '../storage/localForage.store'
-import { storeKeys, localForageKeys } from '../storage/keys'
-import { getEnv } from '../utils/get-env.utils'
+import { localForageKeys, storeKeys } from '../storage/keys'
 
-const isLocalDev = getEnv('FORCE_PROXY') === 'true'
-const apiBaseUrl = getEnv('API_BASE_URL')
-
-export const baseURL = isLocalDev ? '/api' : apiBaseUrl || '/api-fallback'
+export const baseURL = '/api'
 
 const getSecureToken = async (): Promise<string | null> => {
   try {
@@ -14,6 +11,7 @@ const getSecureToken = async (): Promise<string | null> => {
       store: storeKeys.authentication,
       key: localForageKeys.token,
     })
+
     return token ?? null
   } catch {
     return null
@@ -21,20 +19,25 @@ const getSecureToken = async (): Promise<string | null> => {
 }
 
 const createAxiosInstance = (contentType = 'application/json') => {
-  const instance = axios.create({
+  return axios.create({
     baseURL,
-    headers: { 'Content-Type': `${contentType}; charset=utf-8` },
+    headers: {
+      'Content-Type': `${contentType}; charset=utf-8`,
+    },
   })
-  return instance
 }
 
 const SERVICE = createAxiosInstance()
+
 const SERVICE_FORMDATA = createAxiosInstance('multipart/form-data')
 
 const AUTHSERVICE = createAxiosInstance()
+
 const AUTHSERVICE_FORMDATA = createAxiosInstance('multipart/form-data')
 
-// Usamos un interceptor para añadir el token a las peticiones de AUTHSERVICE
+/**
+ * Instancias que requieren autenticación.
+ */
 const authServices = [AUTHSERVICE, AUTHSERVICE_FORMDATA]
 
 authServices.forEach((service) => {
@@ -42,11 +45,12 @@ authServices.forEach((service) => {
     async (config) => {
       const token = await getSecureToken()
 
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`
-      } else {
+      if (!token) {
         return Promise.reject(new Error('No token found'))
       }
+
+      config.headers.Authorization = `Bearer ${token}`
+
       return config
     },
     (error) => Promise.reject(error),

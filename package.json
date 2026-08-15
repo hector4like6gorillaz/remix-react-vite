@@ -9,11 +9,15 @@
     "dev:prod": "react-router dev --mode prod",
     "dev:workspace": "react-router dev --mode workspace",
     "dev:localdev": "react-router dev --mode localdev",
+    "start": "node server/server.js",
+    "start:dev": "APP_ENV=dev node server/server.js",
+    "start:qa": "APP_ENV=qa node server/server.js",
+    "start:prod": "APP_ENV=prod node server/server.js",
+    "start:workspace": "APP_ENV=workspace node server/server.js",
+    "start:localdev": "APP_ENV=localdev node server/server.js",
     "lint": "eslint .",
-    "lint:strict": "STRICT_LINT=true eslint .",
     "typecheck": "react-router typegen && tsc --noEmit",
-    "build": "react-router typegen && tsc --noEmit && eslint . && react-router build",
-    "start": "node server.js"
+    "build": "react-router typegen && tsc --noEmit && eslint . && react-router build"
   },
   "dependencies": {
     "@azure/msal-browser": "^4.27.0",
