@@ -1,5 +1,16 @@
-version: "3.8"
-
+# ==========================================================================
+# Standalone frontend dev compose.
+#
+# The event-driven workspace (../docker-compose.yml) is the PRIMARY
+# orchestrator and runs `front` alongside the API / Pub/Sub / MinIO / DB.
+# This file only builds and runs the SSR frontend on its own.
+#
+# NOTE: the Express BFF proxies browser `/api/*` calls to `API_BASE_URL`
+# (server-side only). When run inside a compose network the backend is reached
+# at its service name, e.g. API_BASE_URL=http://api:8080/api — set that via the
+# orchestrating compose's `environment:` (it overrides the value in .env.workspace,
+# which targets http://localhost:8080/api for host runs).
+# ==========================================================================
 services:
   remix-app:
     container_name: front-remix
@@ -14,7 +25,7 @@ services:
     environment:
       PORT: 5173
       NODE_ENV: production
-      APP_ENV: dev
+      APP_ENV: workspace
 
     env_file:
-      - .env.dev
+      - .env.workspace

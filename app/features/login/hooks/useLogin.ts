@@ -10,7 +10,8 @@ import { setUserInfo } from '~/store/reducers/userSlice'
 
 import { notifyToast } from '~/shared/utils/toast.utils'
 import { mapRoutes } from '~/shared/routes/routesMap'
-import { getMsalInstance } from '~/shared/integrations/azure/msal.service'
+import { getMsalInstance } from '~/configs/msal.service'
+
 
 const useLogin = () => {
   const dispatch = useDispatch()
@@ -49,10 +50,11 @@ const useLogin = () => {
               navigate(mapRoutes.login, { replace: true })
             }
           },
-          onError(error: any) {
-            const response: any = error.response?.data
+          onError(error) {
+            const response = error.response?.data
             console.error(response?.message)
-            if (response?.code === 401) notifyToast(response.message, 'error')
+            if (response?.code === 401 && response.message)
+              notifyToast(response.message, 'error')
             else
               notifyToast(
                 'Error al obtener credenciales de acceso. Revisar los datos ingresados.',

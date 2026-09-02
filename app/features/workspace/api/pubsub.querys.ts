@@ -1,4 +1,4 @@
-import { useQuery } from 'react-query'
+import { useQuery } from '@tanstack/react-query'
 import type { IBaseApi, IPagination } from '~/interfaces/baseApi.interface'
 
 import type { AxiosError } from 'axios'
@@ -15,6 +15,7 @@ const cacheKeys = {
   hellow: 'dashboard-hellow',
   getTopics: 'pubsub-get-topics',
   getSubscriptions: 'pubsub-get-subscriptions',
+  getJobs: 'pubsub-get-jobs',
 }
 
 export const useGetHellow = () => {
@@ -54,7 +55,7 @@ export const useFetchJobs = ({ page }: { page: number }) => {
     IBaseApi<IPagination<IJobWorkedExample[]>>,
     AxiosError<CustomError>
   >({
-    queryKey: [cacheKeys.getSubscriptions, page],
+    queryKey: [cacheKeys.getJobs, page],
     queryFn: () => getJobs(page),
     retry: false,
     refetchOnWindowFocus: false,

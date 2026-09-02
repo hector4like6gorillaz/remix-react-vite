@@ -11,14 +11,12 @@ import type { Route } from './+types/root'
 import { Provider } from 'react-redux'
 import { store } from './store'
 import { ToastContainer } from 'react-toastify'
-import { QueryClient, QueryClientProvider } from 'react-query'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ConfigProvider } from 'antd'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import globalStyles from 'app/styles/index.css?url'
 import toastifyStyles from 'react-toastify/dist/ReactToastify.css?url'
 //import logoPng from './assets/logos/logo.png'
-
-const queryClient = new QueryClient()
 
 export const links: Route.LinksFunction = () => [
   { rel: 'stylesheet', href: globalStyles },
@@ -86,6 +84,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   const PRIMARY_APP_COLOR = '#334155'
+
+  // One QueryClient per app instance. Created in state so SSR renders do not
+  // share a single module-level client across requests (hydration-safe).
+  const [queryClient] = useState(() => new QueryClient())
 
   return (
     <ConfigProvider

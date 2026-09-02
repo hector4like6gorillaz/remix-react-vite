@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { notifyToast } from '~/shared/utils/toast.utils'
 import { usePostFilesExample } from '../api/pubsub.mutations'
+import type { IFileUploadResponse } from '../interfaces/pubsub.interfaces'
 
 export interface IUsePostFiles {
-  data: any[] | null
+  data: IFileUploadResponse | null
   isLoading: boolean
   execute: () => void
 }
@@ -15,9 +16,15 @@ const usePostFiles = ({
   body: File[]
   onSuccess?: () => void
 }): IUsePostFiles => {
-  const [dataState, setDataState] = useState<null | any[]>(null)
+  const [dataState, setDataState] = useState<null | IFileUploadResponse>(null)
 
-  const { data, isLoading, isSuccess, isError, mutate } = usePostFilesExample()
+  const {
+    data,
+    isPending: isLoading,
+    isSuccess,
+    isError,
+    mutate,
+  } = usePostFilesExample()
 
   useEffect(() => {
     if (isLoading) return
@@ -28,7 +35,8 @@ const usePostFiles = ({
     }
 
     if (isSuccess) {
-      setDataState(data?.data ?? null)
+      // /files/upload returns the raw object (no StandardResponse wrapper).
+      setDataState(data ?? null)
       notifyToast('Operación ejecutada correctamente', 'success')
       onSuccess?.()
     }

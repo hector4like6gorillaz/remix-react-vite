@@ -1,6 +1,9 @@
 import type { IBaseApi, IPagination } from '~/interfaces/baseApi.interface'
 import { SERVICE, SERVICE_FORMDATA } from '~/shared/http/axios'
-import type { ICreateTopicsSubscriptions } from '../interfaces/pubsub.interfaces'
+import type {
+  ICreateTopicsSubscriptions,
+  IFileUploadResponse,
+} from '../interfaces/pubsub.interfaces'
 import type { IJobWorkedExample } from '../interfaces/jobs.interface'
 
 export const PUBSUB_ENDPOINTS = {
@@ -21,13 +24,17 @@ export const getHellowWorld = async (): Promise<
 }
 
 //servicios de get pubsub
-export const getTopics = async (): Promise<IBaseApi<any>> => {
-  const { data } = await SERVICE.get(PUBSUB_ENDPOINTS.topics)
+// Backend list_topics / list_subscriptions return List[str] (full resource
+// paths) wrapped in StandardResponse.
+export const getTopics = async (): Promise<IBaseApi<string[]>> => {
+  const { data } = await SERVICE.get<IBaseApi<string[]>>(PUBSUB_ENDPOINTS.topics)
   return data
 }
 
-export const getSubscriptions = async (): Promise<IBaseApi<any>> => {
-  const { data } = await SERVICE.get(PUBSUB_ENDPOINTS.subscriptions)
+export const getSubscriptions = async (): Promise<IBaseApi<string[]>> => {
+  const { data } = await SERVICE.get<IBaseApi<string[]>>(
+    PUBSUB_ENDPOINTS.subscriptions,
+  )
   return data
 }
 
@@ -49,14 +56,20 @@ export const postSetup = async (): Promise<
   return data
 }
 
-export const postFiles = async (body: File[]): Promise<IBaseApi<any>> => {
+export const postFiles = async (
+  body: File[],
+): Promise<IFileUploadResponse> => {
   const formData = new FormData()
 
   body.forEach((file) => {
     formData.append('files', file)
   })
 
-  const { data } = await SERVICE_FORMDATA.post(PUBSUB_ENDPOINTS.files, formData)
+  // NOTE: /files/upload returns a raw object, not the StandardResponse envelope.
+  const { data } = await SERVICE_FORMDATA.post<IFileUploadResponse>(
+    PUBSUB_ENDPOINTS.files,
+    formData,
+  )
 
   return data
 }
